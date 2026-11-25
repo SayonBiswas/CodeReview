@@ -2,7 +2,7 @@ const clientId = localStorage.getItem('clientId');
 const sessionData = JSON.parse(sessionStorage.getItem('currentSession'));
 
 if (!sessionData) {
-    window.location.href = '/static/index.html';
+    window.location.href = 'index.html';
 }
 
 let itemIds = {};
@@ -139,7 +139,7 @@ document.getElementById('downloadPdf').addEventListener('click', async () => {
 
 document.getElementById('rescanBtn').addEventListener('click', () => {
     sessionStorage.setItem('parentSessionId', sessionData.session_id);
-    window.location.href = '/static/index.html';
+    window.location.href = 'index.html';
 });
 
 loadSessionDetails().then(renderReview);

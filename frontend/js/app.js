@@ -26,6 +26,60 @@ if (parentSessionId) {
     }
 }
 
+const codeInput = document.getElementById('code');
+const languageSelect = document.getElementById('language');
+const editorLanguage = document.getElementById('editorLanguage');
+const lineCount = document.getElementById('lineCount');
+const charCount = document.getElementById('charCount');
+const reviewTypeSelect = document.getElementById('reviewType');
+const modeOptions = document.querySelectorAll('.mode-option');
+
+function updateCodeStats() {
+    const value = codeInput.value;
+    lineCount.textContent = `${value ? value.split('\n').length : 0} lines`;
+    charCount.textContent = `${value.length} characters`;
+}
+
+function updateEditorLanguage() {
+    editorLanguage.textContent = languageSelect.value.toUpperCase();
+}
+
+function selectReviewType(type) {
+    reviewTypeSelect.value = type;
+    modeOptions.forEach(option => option.classList.toggle('active', option.dataset.reviewType === type));
+}
+
+modeOptions.forEach(option => option.addEventListener('click', () => selectReviewType(option.dataset.reviewType)));
+codeInput.addEventListener('input', updateCodeStats);
+languageSelect.addEventListener('change', updateEditorLanguage);
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+    codeInput.value = '';
+    updateCodeStats();
+    codeInput.focus();
+});
+
+document.getElementById('sampleBtn').addEventListener('click', () => {
+    const samples = {
+        python: "def get_user(user_id):\n    query = f\"SELECT * FROM users WHERE id = {user_id}\"\n    return database.execute(query).fetchone()",
+        javascript: "async function getUser(id) {\n  const response = await fetch('/api/users/' + id);\n  return response.json();\n}",
+        html: "<main>\n  <img src=\"profile.png\">\n  <button onclick=\"save()\">Save</button>\n</main>"
+    };
+    codeInput.value = samples[languageSelect.value];
+    updateCodeStats();
+    codeInput.focus();
+});
+
+codeInput.addEventListener('keydown', event => {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+        event.preventDefault();
+        document.getElementById('scanBtn').click();
+    }
+});
+
+updateCodeStats();
+updateEditorLanguage();
+
 document.getElementById('scanBtn').addEventListener('click', async () => {
     const code = document.getElementById('code').value;
     const language = document.getElementById('language').value;
@@ -35,6 +89,13 @@ document.getElementById('scanBtn').addEventListener('click', async () => {
     const errorDiv = document.getElementById('error');
     const loadingDiv = document.getElementById('loading');
     const scanBtn = document.getElementById('scanBtn');
+
+    if (!code.trim()) {
+        errorDiv.textContent = 'Paste some code before starting a review.';
+        errorDiv.classList.remove('hidden');
+        codeInput.focus();
+        return;
+    }
 
     errorDiv.classList.add('hidden');
     loadingDiv.classList.remove('hidden');
@@ -70,7 +131,7 @@ document.getElementById('scanBtn').addEventListener('click', async () => {
             sessionStorage.setItem('lastLanguage', language);
             sessionStorage.setItem('lastReviewType', reviewType);
             sessionStorage.setItem('lastRequirements', requirements || '');
-            window.location.href = '/static/review.html';
+            window.location.href = 'review.html';
         } else {
             const errorData = await response.json();
             errorDiv.textContent = errorData.detail || 'Scan failed';
