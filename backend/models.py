@@ -53,6 +53,9 @@ class MistakePattern(Base):
     client_id = Column(String, index=True, nullable=False)
     language = Column(String, nullable=False)
     pattern_type = Column(String, nullable=False)  # e.g., "hardcoded_api_key", "bare_except"
+    title = Column(String, nullable=False)  # Human-readable title
+    description = Column(Text, nullable=False)  # Issue description
+    fix = Column(Text, nullable=False)  # Suggested fix
     occurrence_count = Column(Integer, default=1)
     last_seen = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
@@ -62,3 +65,20 @@ class MistakePattern(Base):
 
     def __repr__(self):
         return f"<MistakePattern(pattern={self.pattern_type}, count={self.occurrence_count})>"
+
+
+class ChatUsage(Base):
+    __tablename__ = "chat_usage"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()), index=True)
+    client_id = Column(String, index=True, nullable=False)
+    session_id = Column(String, ForeignKey("scan_sessions.id"), nullable=False, index=True)
+    message_count = Column(Integer, default=0)
+    date = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+    __table_args__ = (
+        Index('idx_client_session_date', 'client_id', 'session_id', 'date', unique=True),
+    )
+
+    def __repr__(self):
+        return f"<ChatUsage(session={self.session_id}, count={self.message_count})>"

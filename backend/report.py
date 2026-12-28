@@ -15,25 +15,50 @@ class ReportGenerator:
         self._setup_custom_styles()
 
     def _setup_custom_styles(self):
+        # Terracotta Studio colors
+        self.primary_color = colors.HexColor('#781F00')
+        self.on_primary_color = colors.HexColor('#FFFFFF')
+        self.background_color = colors.HexColor('#FAF7F2')
+        self.on_surface_color = colors.HexColor('#241916')
+        self.on_surface_variant_color = colors.HexColor('#57423C')
+        self.outline_color = colors.HexColor('#7D6861')
+
+        # Severity colors
+        self.severity_colors = {
+            'Critical': colors.HexColor('#B91C1C'),
+            'High': colors.HexColor('#C2410C'),
+            'Medium': colors.HexColor('#92400E'),
+            'Low': colors.HexColor('#15803D')
+        }
+        self.severity_container_colors = {
+            'Critical': colors.HexColor('#FEE2E2'),
+            'High': colors.HexColor('#FFEDD5'),
+            'Medium': colors.HexColor('#FEF3C7'),
+            'Low': colors.HexColor('#DCFCE7')
+        }
+
         self.styles.add(ParagraphStyle(
             name='CustomTitle',
             parent=self.styles['Heading1'],
             fontSize=24,
             spaceAfter=30,
-            textColor=colors.HexColor('#1a1a2e')
+            textColor=self.primary_color,
+            fontName='Helvetica-Bold'
         ))
         self.styles.add(ParagraphStyle(
             name='CustomHeading',
             parent=self.styles['Heading2'],
             fontSize=16,
             spaceAfter=12,
-            textColor=colors.HexColor('#16213e')
+            textColor=self.on_surface_color,
+            fontName='Helvetica-Bold'
         ))
         self.styles.add(ParagraphStyle(
             name='CustomBody',
             parent=self.styles['BodyText'],
             fontSize=10,
-            spaceAfter=6
+            spaceAfter=6,
+            textColor=self.on_surface_color
         ))
 
     def generate_pdf(self, session_id: str, overall_score: int, grade: str,
@@ -60,13 +85,13 @@ class ReportGenerator:
 
         summary_table = Table(summary_data, colWidths=[2 * inch, 3 * inch])
         summary_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#e94560')),
-            ('TEXTCOLOR', (0, 0), (0, -1), colors.whitesmoke),
+            ('BACKGROUND', (0, 0), (0, -1), self.primary_color),
+            ('TEXTCOLOR', (0, 0), (0, -1), self.on_primary_color),
             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
             ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
             ('FONTSIZE', (0, 0), (-1, -1), 10),
             ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black)
+            ('GRID', (0, 0), (-1, -1), 1, self.outline_color)
         ]))
         story.append(summary_table)
         story.append(Spacer(1, 0.5 * inch))
@@ -97,12 +122,6 @@ class ReportGenerator:
         story.append(Paragraph("Detailed Findings", self.styles['CustomHeading']))
 
         severity_order = ['Critical', 'High', 'Medium', 'Low']
-        severity_colors = {
-            'Critical': colors.red,
-            'High': colors.orange,
-            'Medium': colors.yellow,
-            'Low': colors.green
-        }
 
         for severity in severity_order:
             severity_findings = [f for f in findings if f.severity == severity]
@@ -124,8 +143,8 @@ class ReportGenerator:
 
                     finding_table = Table(finding_data, colWidths=[1.5 * inch, 4 * inch])
                     finding_table.setStyle(TableStyle([
-                        ('BACKGROUND', (0, 0), (0, -1), severity_colors.get(severity, colors.grey)),
-                        ('TEXTCOLOR', (0, 0), (0, -1), colors.black),
+                        ('BACKGROUND', (0, 0), (0, -1), self.severity_container_colors.get(severity, self.background_color)),
+                        ('TEXTCOLOR', (0, 0), (0, -1), self.severity_colors.get(severity, self.on_surface_color)),
                         ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
                         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
                         ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
@@ -133,7 +152,7 @@ class ReportGenerator:
                         ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
                         ('LEFTPADDING', (0, 0), (-1, -1), 6),
                         ('RIGHTPADDING', (0, 0), (-1, -1), 6),
-                        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey)
+                        ('GRID', (0, 0), (-1, -1), 0.5, self.outline_color)
                     ]))
                     story.append(finding_table)
                     story.append(Spacer(1, 0.2 * inch))

@@ -1,207 +1,292 @@
 # UI/UX Document: CodeReview AI
 
-**Version:** 1.0 | **Design goals:** simple, modern, encouraging (teacher tone, not scolding), usable on a phone or a lab PC.
+**Version:** 2.0 | **Design system:** Terracotta Studio
+
+**Design goal:** a review that feels like a calm, encouraging mentor beside your notebook, not a cold linter. Usable on a phone or a lab PC.
 
 ---
 
-## 1. Design Principles
+## 1. Design principles
 
 1. **One obvious action per screen.** Paste, review, fix.
-2. **Teach, don't shame.** Wording is constructive ("Here's how to improve this").
-3. **Worst first.** Severity drives order and colour.
-4. **Never colour alone.** Every severity has an icon and a text label.
-5. **Fast feedback.** Show progress during scans; never a blank screen.
-6. **Privacy visible.** State plainly that the code is not stored.
+2. **Teach, don't shame.** Plain-spoken and encouraging.
+3. **Worst first.** Severity drives order.
+4. **Never colour alone.** Severity always has an icon and a text label.
+5. **Colour with restraint.** Terracotta is for primary actions, active navigation and focus. Teal is for learning, resolved issues and privacy. Severity hues appear only on badges, score rings and severity data.
+6. **Depth from tone.** Surface layers and 1px hairlines, not heavy shadows.
+7. **Privacy visible.** Say what happens to the code, next to the editor.
 
-## 2. User Journey
+## 2. User journey
 
-| Stage | User action | System response | Emotion goal |
+| Stage | User action | System response | Feeling |
 |---|---|---|---|
 | Arrive | Opens home page | Large editor, clear headline | Confident |
-| Submit | Pastes code, picks language and mode | Button enables, scan starts, stepper shows progress | Reassured |
-| Wait | Watches progress | Steps tick: Analyzing, Checking security, Explaining | Patient |
-| Review | Lands on review board | Score ring, severity summary, cards | Informed |
-| Fix | Reads explanation, copies fix | Copy button confirms | Empowered |
-| Track | Changes status | Instant save with toast | In control |
-| Re-scan | Pastes revised code | Comparison banner: "4 fixed, 1 new" | Motivated |
-| Export / reflect | Downloads PDF, opens history | PDF downloads; top-mistakes list | Progress |
+| Submit | Pastes code, picks language and review type | Scan starts, stepper shows stages | Reassured |
+| Review | Lands on review board | Score ring, severity summary, finding cards | Informed |
+| Fix | Reads explanation, copies fix | Copy button confirms | Capable |
+| Track | Changes status | Saves at once, toast confirms | In control |
+| Re-scan | Pastes revised code | Comparison banner | Motivated |
+| Reflect | Downloads PDF, opens history | Report and recurring patterns | Progress |
 
-## 3. Navigation and Sitemap
+## 3. Navigation
 
 ```
-Top bar: [Logo CodeReview AI]   New Review | My Reviews | My Mistakes | (Admin)
- ├─ index.html     New Review (home)
- ├─ review.html    Review Board  (?session=<id>)
- ├─ report.html    Report view / print-friendly  (?session=<id>)
- ├─ history.html   My Mistakes + past sessions   (add to folder structure)
+Top bar: CodeReview AI | New review | My reviews | My mistakes | (Admin)
+ ├─ index.html     New review (home)
+ ├─ review.html    Review board  (?session=<id>)
+ ├─ report.html    Print view    (?session=<id>)
+ ├─ history.html   Recurring patterns and past reviews
  └─ admin.html     Analytics (token gated, optional)
 ```
-- Mobile: top bar collapses to a hamburger menu.
-- Breadcrumb on review and report: `My Reviews > Session 12 Oct, 14:32`.
 
-## 4. Screens
+The active item uses `primary`. Below 640px the bar collapses to a menu.
 
-### 4.1 Home / New Review (`index.html`)
-Layout (top to bottom):
-1. **Hero line:** "Paste your code. Get a teacher-style review." Sub-line: "No sign-up. We don't store your code."
-2. **Controls row:** Language select (Python / JavaScript / HTML) | Review type segmented control (Quick / Full / Security-only) with a one-line description under the selected option.
-3. **Code editor:** monospace textarea, min 14 rows, line-count and character counter (`1,240 / 50,000`), "Clear" and "Paste from clipboard" buttons.
-4. **Collapsible "Add requirements.txt (optional)"** panel, shown for Python only.
-5. **Primary button:** "Review my code" (full width on mobile). Disabled until code is at least 10 characters.
-6. **Re-scan mode:** when arriving from a review with "Re-submit fixed code", a banner reads "Re-scanning: compare with Session 12 Oct" and the language is locked.
+## 4. Design tokens
 
-### 4.2 Scanning State
-Overlay card with a vertical stepper:
-`Validating` > `Running security checks` > `Checking quality & bugs` > `Writing explanations` > `Saving`.
-Indeterminate bar, plus "Usually takes 10-30 seconds". Cancel button aborts the fetch.
+Define tokens once in `css/style.css`. Components use variables, never raw hex.
 
-### 4.3 Review Board (`review.html`)
-- **Header strip:** score ring (0-100, colour by grade), grade letter, summary chips (`1 Critical`, `3 High`, `4 Medium`, `2 Low`), scan meta (language, mode, time).
-- **Actions:** `Download PDF`, `Re-submit fixed code`, `New review`.
-- **Filter bar:** severity chips (toggle), category select, status select, and a text search.
-- **Progress bar:** "3 of 10 issues resolved".
-- **Findings list:** cards grouped under sticky severity headings.
-- **Comparison banner** (if re-scan): "Resolved 4 | Still open 3 | New 1".
-- **AI notice** (if unavailable): "AI explanations are unavailable right now; showing rule-based advice."
+### 4.1 Colour
 
-**Finding card anatomy**
-```
-[● Critical]  Use of eval()                       Line 12      [Status ▾]
-Category: Security
-What's wrong (AI explanation, 3 sentences)
-Why it matters / description (rule text, collapsed on mobile)
-Suggested fix
- ┌───────────────────────────────────────────┐
- │ code block with syntax highlighting  [Copy]│
- └───────────────────────────────────────────┘
-```
-- Cards are collapsed by default except Critical and High; click header to toggle.
-- Status dropdown: Open, Acknowledged, In progress, Fixed, Ignored; saves immediately, showing a small spinner then "Saved".
-- Ignored cards dim and move to the bottom of their group.
+| Token | Light | Dark |
+|---|---|---|
+| `--primary` / `--on-primary` | #781F00 / #FFFFFF | #FFB59F / #5F1600 |
+| `--primary-container` / `--on-primary-container` | #9A3412 / #FFEDE8 | #9A3412 / #FFEDE8 |
+| `--secondary` / `--on-secondary` | #006A61 / #FFFFFF | #6BD8CB / #003732 |
+| `--secondary-container` / `--on-secondary-container` | #CCFBF1 / #004D46 | #005049 / #B3FFF3 |
+| `--tertiary` / `--on-tertiary` | #004172 / #FFFFFF | #A0CAFF / #003259 |
+| `--tertiary-container` / `--on-tertiary-container` | #E0F2FE / #003259 | #00497E / #D2E4FF |
+| `--error` / `--on-error` | #BA1A1A / #FFFFFF | #FFB4AB / #690005 |
+| `--error-container` / `--on-error-container` | #FFDAD6 / #93000A | #93000A / #FFDAD6 |
+| `--background` | #FAF7F2 | #1B110E |
+| `--surface-lowest` | #FFFFFF | #160C09 |
+| `--surface-low` | #F5EFE6 | #241916 |
+| `--surface-container` | #EFE7DC | #281D1A |
+| `--surface-high` | #E8DDD0 | #342724 |
+| `--surface-highest` | #DFD2C3 | #3F322E |
+| `--on-surface` | #241916 | #F4DED8 |
+| `--on-surface-variant` | #57423C | #DEC0B7 |
+| `--outline` | #7D6861 | #A68B83 |
+| `--outline-variant` | #DEC0B7 | #57423C |
+| `--inverse-surface` / `--inverse-on-surface` | #3A2D2A / #FFEDE8 | #F4DED8 / #3A2D2A |
 
-### 4.4 Report (`report.html`)
-Print-optimised view mirroring the PDF: cover summary, table of counts, findings by severity, improvement suggestions. `Download PDF` and `Print` buttons.
+**Severity (same in both modes)**
 
-### 4.5 My Mistakes (`history.html`)
-- Horizontal bar chart of top 5 recurring patterns (count).
-- For each: plain-English tip and "Seen in N scans, last on <date>".
-- Below: past sessions table (date, language, mode, score, grade, open issues) linking to the review board.
-- Empty state: "Run your first review to start tracking your habits."
+| Severity | Solid / on | Container / on | Icon (Material Symbols) |
+|---|---|---|---|
+| Critical | #B91C1C / #FFFFFF | #FEE2E2 / #7F1D1D | `dangerous` |
+| High | #C2410C / #FFFFFF | #FFEDD5 / #7C2D12 | `warning` |
+| Medium | #92400E / #FFFFFF | #FEF3C7 / #78350F | `error` |
+| Low | #15803D / #FFFFFF | #DCFCE7 / #14532D | `info` |
 
-### 4.6 Admin (optional)
-Token prompt, then cards: scans per day, grade distribution, top categories, rules table with toggles.
+**Code surface (both modes):** `--code-surface` #1C1917, `--on-code` #F5F5F4, `--code-muted` #A8A29E. Never pure black.
 
-## 5. Components
+Rules:
+- Severity badges use the container pair.
+- Input borders use `outline`. `outline-variant` is for decorative hairlines only, as it is too faint to mark a control.
+- In dark mode, don't use a solid severity colour as text or a thin stroke on a dark surface. Use the container colour.
 
-| Component | Variants / notes |
+### 4.2 Typography
+
+| Style | Font | Size / line | Weight | Tracking |
+|---|---|---|---|---|
+| `display-lg` | Space Grotesk | 40/46 (28/34 mobile) | 700 | -0.02em |
+| `headline-lg` | Space Grotesk | 28/34 | 700 | -0.015em |
+| `headline-md` | Space Grotesk | 22/28 | 600 | -0.01em |
+| `title-md` | Space Grotesk | 18/24 | 600 | -0.005em |
+| `body-lg` | Instrument Sans | 16/24 | 400 | 0 |
+| `body-md` | Instrument Sans | 14/20 | 400 | 0 |
+| `label-lg` | Instrument Sans | 14/20 | 600 | 0.01em |
+| `label-sm` | Instrument Sans | 12/16 | 500 | 0.02em |
+| `mono-md` | Space Mono | 14/22 | 400 | 0 |
+| `mono-sm` | Space Mono | 12/18 | 400 | 0 |
+
+Fallbacks: `system-ui, sans-serif` and `ui-monospace, Menlo, Consolas, monospace`. Scores, counters, timestamps and metrics use `font-variant-numeric: tabular-nums`. Use sentence case everywhere.
+
+### 4.3 Spacing, shape, elevation
+
+- **Spacing (4px base):** 4, 8, 12, 16, 24, 32. Page margin 24px (16px mobile). Section gap 32px.
+- **Radius:** 4, 8, 12, 16px, and `full` (9999px). Buttons, segmented controls and chips are pills. Cards are 12 to 16px. Inputs are 8px.
+
+| Level | Surface | Use |
+|---|---|---|
+| 0 | `background` | Page canvas |
+| 1 | `surface-lowest` + 1px `outline-variant` | Editor, finding cards |
+| 2 | `surface-low` | Filter rail, summary strips |
+| 3 | `surface-lowest` + one soft shadow | Scan stepper, mobile filter sheet |
+
+No glassmorphism or `backdrop-filter`. In dark mode `surface-lowest` is darker than the canvas, so the hairline border is what separates cards.
+
+### 4.4 Motion
+
+| Token | Timing | Use |
+|---|---|---|
+| `state-change` | 120ms ease-out | Buttons, filter toggles |
+| `surface-enter` | 220ms cubic-bezier(0.2, 0, 0, 1) | Card expand, stepper open |
+| `score-ring` | 600ms, 80ms delay, cubic-bezier(0.22, 1, 0.36, 1) | Ring stroke on load |
+
+All motion stops under `prefers-reduced-motion`.
+
+## 5. Layout
+
+Focused editorial column: max width 1024px, centred on a full-width canvas.
+
+| Width | Layout |
 |---|---|
-| Button | Primary (filled), Secondary (outline), Ghost; sizes M/L; loading and disabled states |
-| Segmented control | Review type; keyboard arrow navigation |
-| Select | Language, status, filters |
-| Textarea / code editor | Monospace, counter, error outline |
-| Score ring | SVG circle; colour by grade; animated fill 600 ms (respect reduced motion) |
-| Severity badge | Icon + label: Critical (octagon), High (triangle), Medium (circle-exclamation), Low (info) |
-| Finding card | Collapsed / expanded / ignored |
-| Code block | Copy button, horizontal scroll |
-| Toast | Success, error; auto-dismiss 4 s; `aria-live="polite"` |
-| Banner | Info, warning (AI unavailable), success (comparison) |
-| Stepper | Scan progress |
-| Modal | Re-submit confirmation, error details |
-| Skeleton | Placeholder cards while loading |
+| 1024px and up | 24px margins. Review board is 12 columns: 4 for a sticky summary and filter rail, 8 for findings |
+| 640 to 1023px | 1 or 2 column header summary, findings full width |
+| Below 640px | One column, 16px margins, 44px touch targets, 14px editor font |
 
-## 6. Forms and Validation
+```
+Review board, desktop
++-------------------------------------------------------+
+| Top bar                                               |
++------------------+------------------------------------+
+| Score ring       | Actions                            |
+| Grade            | Comparison banner (re-scan only)   |
+| Severity chips   | Critical                           |
+| Filters          |   [finding card]                   |
+| Progress         | High                               |
+|                  |   [finding card]                   |
++------------------+------------------------------------+
+```
+
+## 6. Screens
+
+### 6.1 New review (`index.html`)
+1. Headline: "Paste your code. Get a teacher-style review." Sub-line: "No sign-up needed."
+2. Language select (Python, JavaScript, HTML) and review type segmented control, with a one-line description of the selection:
+   - Quick: security checks only
+   - Full (default): all checks, plus dependencies if provided
+   - Security-only: security and dependency checks
+3. For JavaScript and HTML: "Only pattern-based checks are available for this language."
+4. Code editor on `code-surface` in `mono-md`, with line count, `1,240 / 50,000` counter, "Clear" and "Paste from clipboard".
+5. Privacy line under the editor: "Your code is analyzed and discarded. We keep only the findings."
+6. Collapsible "Add requirements.txt (optional)", Python only.
+7. Primary button "Review my code", disabled below 10 characters, full width on mobile.
+8. Re-scan mode: banner "Comparing with your review from 12 Oct", language locked.
+
+### 6.2 Scanning
+Level 3 card with a vertical stepper: Validating, Checking security, Checking quality and bugs, Writing explanations, Saving. Show "Usually takes 10 to 30 seconds" and a Cancel button. The API returns one response, so don't tick stages as complete unless the server reports them. Use an indeterminate indicator.
+
+### 6.3 Review board (`review.html`)
+- **Summary rail:** score ring, grade, severity chips, language, review type, time, "3 of 10 resolved".
+- **Actions:** "Re-submit fixed code" (primary), "Download PDF", "New review".
+- **Filters:** severity chips, category, status, text search.
+- **Findings:** grouped by severity under sticky headings, then by line number.
+- **Comparison banner:** "4 resolved, 3 still open, 1 new".
+- **AI unavailable:** "AI explanations are unavailable right now. Showing rule-based advice."
+
+**Finding card**
+```
+(icon Critical)  Use of eval()            Line 12   (Status)
+Security, rule SEC003
+AI explanation (3 sentences)
+Rule description
++---------------------------------------------+
+| suggested fix, mono-md          [Copy fix]  |
++---------------------------------------------+
+```
+- Critical and High open by default; others are collapsed.
+- Status: Open, Acknowledged, In progress, Fixed, Ignored. The API value for "Fixed" is `resolved`.
+- Fixed cards get a teal check and label. Ignored cards dim their surface (text stays readable) and move to the end of their group.
+
+### 6.4 Report (`report.html`)
+Print view matching the PDF: cover summary, counts table, findings by severity, improvement suggestions. Always light mode. Severity in the PDF uses the severity hexes above, with text labels.
+
+### 6.5 My mistakes (`history.html`)
+- Bar chart of the top 5 recurring patterns, in teal, with counts.
+- Each pattern has a readable name (not `security_SEC001`), a tip, and "Seen N times, last on date".
+- Past reviews table: date, language, type, score, grade, open issues.
+
+### 6.6 Admin (optional)
+Token prompt, then scans per day, grade distribution, top categories and rule toggles.
+
+## 7. Components
+
+| Component | Specification |
+|---|---|
+| Primary button | Pill, `primary` fill, `label-lg`; hover, focus, loading, disabled |
+| Secondary button | Pill, 1px `outline`, transparent |
+| Icon button | Pill, 44px on touch, needs `aria-label` |
+| Segmented control | Pill track; arrow-key navigation |
+| Text field / select | 8px radius, 1px `outline`, visible label |
+| Severity badge | Pill, icon + label, container colours |
+| Numeric and dot badges | Counts and status markers; a dot is never the only cue |
+| Card | Flat (Level 1) and interactive (hover shifts border and surface) |
+| Code block | `code-surface`, "Copy fix", horizontal scroll, focusable |
+| Score ring | SVG, grade letter beside number |
+| Toast | `aria-live="polite"`, 4s |
+| Banner | Info, warning, success |
+| Skeleton | Loading placeholders |
+
+**Score ring colour:** A uses low (green), B `secondary`, C medium, F critical. In dark mode use the matching container colour for severity-based grades.
+
+Terracotta Studio refers to sticker sheets in `components/` (badge, button, card, input field). Once they are in the repo, their markup is the reference for those components; reconcile this table with them.
+
+## 8. Forms and validation
 
 | Field | Rule | Message |
 |---|---|---|
-| Code | Required, 10-50,000 chars, not whitespace-only | "Paste at least a few lines of code." / "That's over the 50,000 character limit; try a smaller file." |
-| Language | One of three | Preselected, cannot be empty |
+| Code | 10 to 50,000 characters, not only whitespace | "Paste at least a few lines of code." / "That's over 50,000 characters. Try a smaller file." |
+| Language | One of three | Preselected |
 | Review type | One of three | Preselected: Full |
-| Requirements | Optional, max 10,000 chars | "requirements.txt is too long." |
+| Requirements | Up to 10,000 characters | "requirements.txt is too long." |
 
-Validation runs on input (counter) and on submit; errors show inline under the field, linked with `aria-describedby`, and focus moves to the first error.
+Show errors under the field, link them with `aria-describedby`, and move focus to the first one.
 
-## 7. States
+## 9. States
 
-| Screen | Loading | Empty | Error |
-|---|---|---|---|
-| Home | n/a | Placeholder text in editor | Inline field errors; server 422 messages mapped to fields |
-| Scan | Stepper | n/a | "Something went wrong. Your code wasn't saved. Try again." with Retry |
-| Rate limited (429) | n/a | n/a | "You're going a bit fast. Try again in {n} seconds." with countdown |
-| Review board | Skeleton ring + 4 skeleton cards | **No issues:** "Clean scan! Score 100." with a celebratory icon | "We couldn't load this review." Retry / Back |
-| Session not found | n/a | n/a | "This review doesn't exist or belongs to another browser." |
-| History | Skeleton rows | "No history yet" | Retry |
-| Status change | Spinner in dropdown | n/a | Revert the dropdown, toast "Couldn't save. Try again." |
-| PDF | Button spinner | n/a | Toast with the reason (429: "PDF limit reached; try later") |
-
-## 8. Responsive Behavior
-
-| Breakpoint | Behavior |
+| Situation | What the user sees |
 |---|---|
-| < 640 px (mobile) | Single column; controls stack; score ring above chips; filter bar becomes a "Filters" bottom sheet; cards fully collapsed except title and badge; sticky "Review my code" button |
-| 640-1023 px (tablet) | Two-column header; cards full width |
-| >= 1024 px (desktop) | Max content width 1100 px; left column (score, filters) sticky, right column findings |
+| Loading review | Skeleton ring and 4 skeleton cards |
+| No findings | "Clean scan! Score 100, grade A." |
+| Scan failed | "The review didn't finish. Try again." with Retry |
+| Private URL blocked | "Remove private or localhost addresses, then try again." |
+| Rate limited | "You're going a bit fast. Try again in {n} seconds." with countdown |
+| Review not found | "This review doesn't exist or belongs to another browser." |
+| No history | "Run your first review to start tracking your habits." |
+| Status save failed | Revert the value; "Couldn't save. Try again." |
+| PDF limit reached | "PDF limit reached. Try again later." |
 
-Touch targets are at least 44x44 px. Editor font stays 14 px or larger to prevent iOS zoom.
+## 10. Voice
 
-## 9. Accessibility (WCAG 2.1 AA)
+- Mentor-like and plain: "Use a `with` block so Python closes the file automatically", not "R1732: Consider using with".
+- Buttons start with a verb: "Review my code", "Copy fix", "Re-submit fixed code", "Download PDF".
+- Errors say what happened and what to do next.
 
-- Contrast >= 4.5:1 for text, >= 3:1 for UI components in both themes.
-- Logical heading order (`h1` per page); landmarks (`header`, `nav`, `main`).
-- All controls keyboard operable; visible 2 px focus ring; skip-to-content link.
-- Dropdown/toggle labels via `<label>` or `aria-label`; cards use `<details>`/`aria-expanded`.
-- Severity conveyed by icon and text, not colour alone.
-- Score ring has `role="img"` with `aria-label="Score 62 out of 100, grade C"`.
-- Toasts use `aria-live`; scan progress uses `role="status"`.
-- Respect `prefers-reduced-motion` and `prefers-color-scheme`.
-- Code blocks are focusable for keyboard scrolling.
+## 11. Accessibility (WCAG 2.1 AA)
 
-## 10. Visual Design System
+- Contrast at least 4.5:1 for text and 3:1 for controls, checked in both modes.
+- One `h1` per page, landmarks and a skip link.
+- Everything keyboard operable with a 2px `primary` focus ring.
+- Cards use `<details>` or `aria-expanded`.
+- Score ring: `role="img"`, `aria-label="Score 62 out of 100, grade C"`.
+- Scan progress uses `role="status"`.
+- Support `prefers-color-scheme` and `prefers-reduced-motion`.
 
-### 10.1 Typography
-| Role | Font | Size / weight |
-|---|---|---|
-| UI | Inter (fallback: system-ui, sans-serif) | Body 16 px / 400; labels 14 px / 500 |
-| Code | JetBrains Mono (fallback: ui-monospace, Menlo, Consolas) | 14 px / 400 |
-| H1 | Inter | 32 px / 700 (24 px mobile) |
-| H2 | Inter | 24 px / 600 |
-| H3 | Inter | 18 px / 600 |
+## 12. Implementation notes
 
-### 10.2 Colour Tokens
-| Token | Light | Dark |
-|---|---|---|
-| `--bg` | #FFFFFF | #0F172A |
-| `--surface` | #F8FAFC | #1E293B |
-| `--border` | #E2E8F0 | #334155 |
-| `--text` | #0F172A | #F1F5F9 |
-| `--text-muted` | #475569 | #94A3B8 |
-| `--primary` | #4F46E5 | #818CF8 |
-| `--critical` | #B91C1C | #F87171 |
-| `--high` | #C2410C | #FB923C |
-| `--medium` | #A16207 | #FACC15 |
-| `--low` | #15803D | #4ADE80 |
-| Code bg | #0F172A | #020617 |
+- **CSP is `default-src 'self'`.** Self-host the three fonts and Material Symbols (or inline SVG icons). Google Fonts and CDN scripts would be blocked.
+- **No inline code.** No `<script>` blocks, `onclick`/`onchange` attributes or `style=""`. Use external files and `addEventListener`.
+- **Plain CSS variables** are enough. If Tailwind is used, compile it and self-host the output.
+- **Escape all finding data** with `textContent`, never `innerHTML`.
+- Keep the existing `localStorage` key `clientId`, so users don't lose history. Store theme choice in `theme`.
 
-Grade colours: A green, B teal, C amber, F red (always paired with the letter).
+```css
+:root { --background:#FAF7F2; --primary:#781F00; /* ... */ }
+@media (prefers-color-scheme: dark) {
+  :root { --background:#1B110E; --primary:#FFB59F; /* ... */ }
+}
+```
 
-### 10.3 Spacing and Shape
-- 4 px base scale: 4, 8, 12, 16, 24, 32, 48.
-- Card padding 16 px (24 px desktop); gap between cards 12 px.
-- Radius: 8 px controls, 12 px cards; 1 px borders; one soft shadow for elevated modals only.
+## 13. Migration from the current frontend
 
-### 10.4 Iconography and Motion
-- Lucide-style outline icons, 20 px.
-- Transitions 150-200 ms ease-out; score ring 600 ms; all disabled under reduced motion.
-
-## 11. Content and Tone
-
-- Buttons use verbs: "Review my code", "Copy fix", "Re-submit fixed code".
-- Errors say what happened and what to do next; no jargon, no blame.
-- Empty states are encouraging.
-- Privacy line under the editor: "Your code is analyzed and discarded. We keep only the findings."
-
-## 12. Implementation Notes
-
-- Build one shared `style.css` with the tokens above as CSS variables, and load Tailwind (compiled output preferred over CDN to satisfy the CSP).
-- Put all JS in `app.js` (home) and `review.js` (board), plus `history.js`; avoid inline scripts and inline event handlers.
-- Render server data with `textContent` or an escape helper.
-- Persist client ID in `localStorage` key `cr_client_id`; theme preference in `cr_theme`.
+| File | Change needed |
+|---|---|
+| `css/style.css` | Replace blue/slate tokens and Inter with section 4; add dark mode |
+| `js/review.js` | Replace inline `onchange` (blocked by CSP) and `innerHTML` (XSS risk) |
+| `history.html` | Move inline script to `js/history.js` (blocked by CSP); remove inline `style` |
+| `index.html` | New copy and privacy line; counter limit; disable button under 10 characters |
+| `review.html` | Two-column layout, filters, progress, read `?session=` instead of only `sessionStorage` |
+| `report.html` | Currently empty; build the print view |
+| `report.py` | Use the severity hexes and terracotta headings |

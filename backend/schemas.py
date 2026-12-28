@@ -75,3 +75,16 @@ class AnalyticsResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     timestamp: datetime
+
+
+class ChatRequest(BaseModel):
+    session_id: str = Field(..., description="The review session ID")
+    finding_id: str = Field(..., description="The finding ID to chat about")
+    message: str = Field(..., min_length=1, max_length=1000, description="User's question")
+    conversation_history: List[Dict[str, str]] = Field(default_factory=list, description="Previous messages in this conversation")
+
+
+class ChatResponse(BaseModel):
+    response: str
+    remaining_messages: int
+    message_limit: int

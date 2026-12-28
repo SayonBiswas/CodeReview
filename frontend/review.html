@@ -3,26 +3,147 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#080b14">
+    <meta name="theme-color" content="#FAF7F2">
     <title>Review results — CodeReview AI</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="index.html" aria-label="CodeReview AI home">
+                <span class="brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/>
+                    </svg>
+                </span>
+                <span>CodeReview AI</span>
+            </a>
+            <nav class="nav-links" aria-label="Primary navigation">
+                <a class="nav-link" href="index.html">New review</a>
+                <a class="nav-link" href="history.html">My patterns</a>
+            </nav>
+        </div>
+    </header>
     <main class="app-shell">
-        <header class="topbar">
-            <a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/></svg></span><span>CodeReview AI</span></a>
-            <nav class="nav-links"><a class="nav-link" href="history.html">My patterns</a><a class="nav-link nav-link--accent" href="index.html">New review</a></nav>
-        </header>
-        <section class="page-heading"><span class="eyebrow"><span class="eyebrow-dot"></span> Review complete</span><h1>Your code review</h1><p>Prioritized feedback to help you make the next change count.</p></section>
-        <section id="summary" class="summary-grid" aria-label="Review summary">
-            <div class="summary-cell"><span class="summary-label">Code score</span><strong class="summary-value" id="score">--</strong></div>
-            <div class="summary-cell"><span class="summary-label">Grade</span><strong class="summary-value" id="grade">--</strong></div>
-            <div class="summary-cell"><span class="summary-label">Issues found</span><strong class="summary-value" id="totalFindings">--</strong></div>
-            <div class="summary-cell"><span class="summary-label">AI analysis</span><strong class="summary-value summary-value--status" id="aiStatus">--</strong></div>
+        <section class="page-heading">
+            <span class="eyebrow">Review complete</span>
+            <h1>Your code review</h1>
+            <p>Prioritized feedback to help you make the next change count.</p>
         </section>
-        <section id="comparison" class="section-card hidden"><div class="section-header"><div><h2>Since your last review</h2><p>Track the impact of your fixes.</p></div></div><div class="comparison-grid"><div class="comparison-stat comparison-stat--green"><span>Resolved</span><strong id="resolvedCount">0</strong></div><div class="comparison-stat comparison-stat--yellow"><span>Still open</span><strong id="stillOpenCount">0</strong></div><div class="comparison-stat comparison-stat--red"><span>New issues</span><strong id="newCount">0</strong></div></div></section>
-        <section id="findings" class="section-card"><div class="section-header"><div><h2>Findings</h2><p>Work through the highest-impact items first.</p></div></div><div id="findingsList"></div></section>
-        <div class="action-row"><button id="downloadPdf" class="secondary-button">Download PDF report</button><button id="rescanBtn" class="primary-button">Re-submit fixed code <span>→</span></button></div>
+
+        <div class="review-layout">
+            <!-- Summary rail (sticky) -->
+            <aside class="review-aside">
+                <div class="section-header">
+                    <h2>Summary</h2>
+                </div>
+
+                <div class="summary-grid" style="grid-template-columns: 1fr; margin-bottom: 24px;">
+                    <div class="summary-cell" style="border-right: 0; border-bottom: 1px solid var(--outline-variant);">
+                        <span class="summary-label">Code score</span>
+                        <strong class="summary-value" id="score">--</strong>
+                    </div>
+                    <div class="summary-cell" style="border-right: 0; border-bottom: 1px solid var(--outline-variant);">
+                        <span class="summary-label">Grade</span>
+                        <strong class="summary-value" id="grade">--</strong>
+                    </div>
+                    <div class="summary-cell" style="border-right: 0; border-bottom: 1px solid var(--outline-variant);">
+                        <span class="summary-label">Issues found</span>
+                        <strong class="summary-value" id="totalFindings">--</strong>
+                    </div>
+                    <div class="summary-cell" style="border-right: 0;">
+                        <span class="summary-label">AI analysis</span>
+                        <strong class="summary-value summary-value--status" id="aiStatus">--</strong>
+                    </div>
+                </div>
+
+                <div class="section-header" style="margin-top: 24px;">
+                    <h2>Filters</h2>
+                </div>
+
+                <div class="field" style="margin-bottom: 16px;">
+                    <label>Severity</label>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="severity-badge severity-badge--critical" data-filter-severity="Critical">Critical</button>
+                        <button class="severity-badge severity-badge--high" data-filter-severity="High">High</button>
+                        <button class="severity-badge severity-badge--medium" data-filter-severity="Medium">Medium</button>
+                        <button class="severity-badge severity-badge--low" data-filter-severity="Low">Low</button>
+                    </div>
+                </div>
+
+                <div class="field" style="margin-bottom: 16px;">
+                    <label for="statusFilter">Status</label>
+                    <div class="select-wrap">
+                        <select id="statusFilter">
+                            <option value="all">All statuses</option>
+                            <option value="open">Open</option>
+                            <option value="acknowledged">Acknowledged</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="ignored">Ignored</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field" style="margin-bottom: 24px;">
+                    <label for="searchFilter">Search</label>
+                    <input type="text" id="searchFilter" placeholder="Search findings..." style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 8px; background: var(--surface-lowest); color: var(--on-surface);">
+                </div>
+
+                <div class="section-header" style="margin-top: 24px;">
+                    <h2>Progress</h2>
+                </div>
+                <p id="progressText" style="color: var(--on-surface-variant); font-size: 14px;">0 of 0 resolved</p>
+
+                <div class="section-header" style="margin-top: 24px;">
+                    <h2>Actions</h2>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <button id="rescanBtn" class="primary-button">Re-submit fixed code</button>
+                    <button id="downloadPdf" class="secondary-button">Download PDF</button>
+                    <a href="index.html" class="secondary-button" style="text-align: center; display: inline-flex; align-items: center; justify-content: center;">New review</a>
+                </div>
+            </aside>
+
+            <!-- Findings -->
+            <div class="review-main">
+                <div id="comparison" class="section-card hidden">
+                    <div class="section-header">
+                        <div>
+                            <h2>Since your last review</h2>
+                            <p>Track the impact of your fixes.</p>
+                        </div>
+                    </div>
+                    <div class="comparison-grid">
+                        <div class="comparison-stat comparison-stat--green">
+                            <span>Resolved</span>
+                            <strong id="resolvedCount">0</strong>
+                        </div>
+                        <div class="comparison-stat comparison-stat--yellow">
+                            <span>Still open</span>
+                            <strong id="stillOpenCount">0</strong>
+                        </div>
+                        <div class="comparison-stat comparison-stat--red">
+                            <span>New issues</span>
+                            <strong id="newCount">0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <section id="findings" class="section-card">
+                    <div class="section-header">
+                        <div>
+                            <h2>Findings</h2>
+                            <p>Work through the highest-impact items first.</p>
+                        </div>
+                    </div>
+                    <div id="findingsList">
+                        <div class="empty-state"><span class="loader"></span> Loading findings…</div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
         <footer class="page-footer"><a class="text-link" href="history.html">View your recurring patterns →</a></footer>
     </main>
     <script src="js/review.js"></script>

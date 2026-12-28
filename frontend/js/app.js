@@ -11,6 +11,7 @@ if (parentSessionId) {
     const lastLanguage = sessionStorage.getItem('lastLanguage');
     const lastReviewType = sessionStorage.getItem('lastReviewType');
     const lastRequirements = sessionStorage.getItem('lastRequirements');
+    const lastScanDate = sessionStorage.getItem('lastScanDate');
 
     if (lastCode) {
         document.getElementById('code').value = lastCode;
@@ -20,28 +21,58 @@ if (parentSessionId) {
     }
     if (lastReviewType) {
         document.getElementById('reviewType').value = lastReviewType;
+        // Update the segmented control
+        const modeOptions = document.querySelectorAll('.mode-option');
+        modeOptions.forEach(option => {
+            option.classList.toggle('active', option.dataset.reviewType === lastReviewType);
+        });
     }
     if (lastRequirements) {
         document.getElementById('requirements').value = lastRequirements;
+    }
+    if (lastScanDate) {
+        document.getElementById('rescanDate').textContent = lastScanDate;
+        document.getElementById('rescanBanner').classList.remove('hidden');
+        // Lock language in rescan mode
+        document.getElementById('language').disabled = true;
     }
 }
 
 const codeInput = document.getElementById('code');
 const languageSelect = document.getElementById('language');
 const editorLanguage = document.getElementById('editorLanguage');
-const lineCount = document.getElementById('lineCount');
 const charCount = document.getElementById('charCount');
 const reviewTypeSelect = document.getElementById('reviewType');
 const modeOptions = document.querySelectorAll('.mode-option');
+const scanBtn = document.getElementById('scanBtn');
+const languageNote = document.getElementById('languageNote');
+const dependencies = document.querySelector('.dependencies');
 
 function updateCodeStats() {
     const value = codeInput.value;
-    lineCount.textContent = `${value ? value.split('\n').length : 0} lines`;
-    charCount.textContent = `${value.length} characters`;
+    const length = value.length;
+    charCount.textContent = `${length.toLocaleString()} / 50,000`;
+
+    // Disable button below 10 characters
+    if (length < 10) {
+        scanBtn.disabled = true;
+    } else {
+        scanBtn.disabled = false;
+    }
 }
 
 function updateEditorLanguage() {
-    editorLanguage.textContent = languageSelect.value.toUpperCase();
+    const lang = languageSelect.value;
+    editorLanguage.textContent = lang.toUpperCase();
+
+    // Show language note for JavaScript and HTML
+    if (lang === 'javascript' || lang === 'html') {
+        languageNote.classList.remove('hidden');
+        dependencies.classList.add('hidden');
+    } else {
+        languageNote.classList.add('hidden');
+        dependencies.classList.remove('hidden');
+    }
 }
 
 function selectReviewType(type) {
@@ -59,6 +90,17 @@ document.getElementById('clearBtn').addEventListener('click', () => {
     codeInput.focus();
 });
 
+document.getElementById('pasteBtn').addEventListener('click', async () => {
+    try {
+        const text = await navigator.clipboard.readText();
+        codeInput.value = text;
+        updateCodeStats();
+        codeInput.focus();
+    } catch (err) {
+        alert('Failed to paste from clipboard. Please paste manually.');
+    }
+});
+
 document.getElementById('sampleBtn').addEventListener('click', () => {
     const samples = {
         python: "def get_user(user_id):\n    query = f\"SELECT * FROM users WHERE id = {user_id}\"\n    return database.execute(query).fetchone()",
@@ -73,7 +115,9 @@ document.getElementById('sampleBtn').addEventListener('click', () => {
 codeInput.addEventListener('keydown', event => {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
         event.preventDefault();
-        document.getElementById('scanBtn').click();
+        if (!scanBtn.disabled) {
+            document.getElementById('scanBtn').click();
+        }
     }
 });
 
@@ -90,10 +134,31 @@ document.getElementById('scanBtn').addEventListener('click', async () => {
     const loadingDiv = document.getElementById('loading');
     const scanBtn = document.getElementById('scanBtn');
 
+    // Validation
     if (!code.trim()) {
-        errorDiv.textContent = 'Paste some code before starting a review.';
+        errorDiv.textContent = 'Paste at least a few lines of code.';
         errorDiv.classList.remove('hidden');
         codeInput.focus();
+        return;
+    }
+
+    if (code.length < 10) {
+        errorDiv.textContent = 'Paste at least a few lines of code.';
+        errorDiv.classList.remove('hidden');
+        codeInput.focus();
+        return;
+    }
+
+    if (code.length > 50000) {
+        errorDiv.textContent = 'That\'s over 50,000 characters. Try a smaller file.';
+        errorDiv.classList.remove('hidden');
+        codeInput.focus();
+        return;
+    }
+
+    if (requirements && requirements.length > 10000) {
+        errorDiv.textContent = 'requirements.txt is too long.';
+        errorDiv.classList.remove('hidden');
         return;
     }
 
@@ -113,6 +178,7 @@ document.getElementById('scanBtn').addEventListener('click', async () => {
         if (currentParentId) {
             requestBody.parent_session_id = currentParentId;
             sessionStorage.removeItem('parentSessionId');
+            sessionStorage.removeItem('lastScanDate');
         }
 
         const response = await fetch('/scan', {
@@ -131,6 +197,7 @@ document.getElementById('scanBtn').addEventListener('click', async () => {
             sessionStorage.setItem('lastLanguage', language);
             sessionStorage.setItem('lastReviewType', reviewType);
             sessionStorage.setItem('lastRequirements', requirements || '');
+            sessionStorage.setItem('lastScanDate', new Date().toLocaleString());
             window.location.href = 'review.html';
         } else {
             const errorData = await response.json();

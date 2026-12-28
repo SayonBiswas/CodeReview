@@ -12,12 +12,14 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from .database import engine, get_db, Base
-from .models import ScanSession, ReviewItem, MistakePattern
+from .models import ScanSession, ReviewItem, MistakePattern, ChatUsage
 from .schemas import (
     ScanRequest, ScanResponse, Finding, IssueStatusUpdate,
-    SessionResponse, HistoryResponse, AnalyticsResponse, HealthResponse
+    SessionResponse, HistoryResponse, AnalyticsResponse, HealthResponse,
+    ChatRequest, ChatResponse
 )
 from .auth import get_client_id, verify_admin_token, limiter, is_private_ip
+from .explainer import Explainer
 from .reviewers.security_reviewer import SecurityReviewer
 from .reviewers.quality_reviewer import QualityReviewer
 from .reviewers.bug_reviewer import BugReviewer
@@ -221,10 +223,15 @@ async def scan_code(
     for f in findings_response:
         pattern_type = f"{f.category}_{f.rule_id}"
         if pattern_type not in unique_patterns:
-            unique_patterns[pattern_type] = 0
-        unique_patterns[pattern_type] += 1
+            unique_patterns[pattern_type] = {
+                'count': 0,
+                'title': f.title,
+                'description': f.description,
+                'fix': f.fix
+            }
+        unique_patterns[pattern_type]['count'] += 1
 
-    for pattern_type, count in unique_patterns.items():
+    for pattern_type, pattern_data in unique_patterns.items():
         existing = db.query(MistakePattern).filter(
             MistakePattern.client_id == client_id,
             MistakePattern.language == scan_req.language,
@@ -232,15 +239,22 @@ async def scan_code(
         ).first()
 
         if existing:
-            existing.occurrence_count += count
+            existing.occurrence_count += pattern_data['count']
             existing.last_seen = datetime.now()
+            # Update title/description/fix in case they changed
+            existing.title = pattern_data['title']
+            existing.description = pattern_data['description']
+            existing.fix = pattern_data['fix']
         else:
             new_pattern = MistakePattern(
                 id=str(uuid.uuid4()),
                 client_id=client_id,
                 language=scan_req.language,
                 pattern_type=pattern_type,
-                occurrence_count=count,
+                title=pattern_data['title'],
+                description=pattern_data['description'],
+                fix=pattern_data['fix'],
+                occurrence_count=pattern_data['count'],
                 last_seen=datetime.now()
             )
             db.add(new_pattern)
@@ -424,6 +438,9 @@ async def get_history(
         {
             "pattern_type": p.pattern_type,
             "language": p.language,
+            "title": p.title,
+            "description": p.description,
+            "fix": p.fix,
             "occurrence_count": p.occurrence_count,
             "last_seen": p.last_seen
         }

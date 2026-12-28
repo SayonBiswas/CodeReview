@@ -3,30 +3,128 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7f7f5">
+  <meta name="theme-color" content="#FAF7F2">
   <title>New review — CodeReview AI</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="site-header"><div class="header-inner">
-    <a class="brand" href="index.html" aria-label="CodeReview AI home"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/></svg></span><span>CodeReview AI</span></a>
-    <nav class="nav-links" aria-label="Primary navigation"><a class="nav-link active" href="index.html">New review</a><a class="nav-link" href="history.html">My patterns</a></nav>
-  </div></header>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="CodeReview AI home">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/>
+          </svg>
+        </span>
+        <span>CodeReview AI</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link active" href="index.html">New review</a>
+        <a class="nav-link" href="history.html">My patterns</a>
+      </nav>
+    </div>
+  </header>
   <main class="app-shell">
-    <section class="intro"><div><span class="eyebrow">Code review, without the ceremony</span><h1>Give your code a second set of eyes.</h1></div><p>Catch errors, security risks, and rough edges before you submit or ship.</p></section>
+    <section class="intro">
+      <div>
+        <span class="eyebrow">Code review, without the ceremony</span>
+        <h1>Paste your code. Get a teacher-style review.</h1>
+      </div>
+      <p>No sign-up needed.</p>
+    </section>
     <section class="review-layout" aria-labelledby="review-title">
       <div class="review-main">
-        <div class="section-kicker"><h2 id="review-title">Review a snippet</h2><span class="step-indicator"><b>01</b> / 01</span></div>
-        <div class="controls-row">
-          <div class="field"><label for="language">Language</label><div class="select-wrap"><select id="language"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="html">HTML</option></select></div></div>
-          <div class="field"><label>Review depth</label><div class="review-mode" role="group" aria-label="Review depth"><button class="mode-option" type="button" data-review-type="quick">Quick scan</button><button class="mode-option active" type="button" data-review-type="full">Full review</button><button class="mode-option" type="button" data-review-type="security">Security</button></div><select id="reviewType" class="hidden"><option value="quick">Quick</option><option value="full" selected>Full</option><option value="security">Security</option></select></div>
+        <div class="section-kicker">
+          <h2 id="review-title">Review a snippet</h2>
+          <span class="step-indicator"><b>01</b> / 01</span>
         </div>
-        <div class="field"><label for="code">Code to review <span>Paste a function, file, or focused snippet</span></label><div class="editor"><div class="editor-toolbar"><span id="editorLanguage">PYTHON</span><div class="toolbar-actions"><button class="text-button" id="sampleBtn" type="button">Use sample</button><button class="text-button" id="clearBtn" type="button">Clear</button></div></div><textarea class="code-input" id="code" spellcheck="false" placeholder="Paste your code here…" aria-label="Code to review"></textarea><div class="editor-footer"><span>⌘ + Enter to review</span><span class="input-stats"><span id="lineCount">0 lines</span><span id="charCount">0 characters</span></span></div></div></div>
-        <details class="dependencies"><summary class="dependency-summary">Add Python dependencies <span>Optional</span></summary><textarea class="requirements" id="requirements" spellcheck="false" placeholder="flask==3.0.0"></textarea></details>
-        <div class="form-footer"><span class="privacy-note">Your scans are kept in this browser so you can track your progress.</span><button id="scanBtn" class="primary-button">Review code <span>→</span></button></div>
-        <div id="error" class="form-error hidden" role="alert"></div><div id="loading" class="loading hidden"><span class="loader"></span> Reviewing your code…</div>
+        <div class="controls-row">
+          <div class="field">
+            <label for="language">Language</label>
+            <div class="select-wrap">
+              <select id="language">
+                <option value="python">Python</option>
+                <option value="javascript">JavaScript</option>
+                <option value="html">HTML</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Review type</label>
+            <div class="review-mode" role="group" aria-label="Review type">
+              <button class="mode-option" type="button" data-review-type="quick" aria-label="Quick scan: security checks only">Quick</button>
+              <button class="mode-option active" type="button" data-review-type="full" aria-label="Full review: all checks, plus dependencies if provided">Full</button>
+              <button class="mode-option" type="button" data-review-type="security" aria-label="Security-only: security and dependency checks">Security</button>
+            </div>
+            <select id="reviewType" class="hidden" aria-hidden="true">
+              <option value="quick">Quick</option>
+              <option value="full" selected>Full</option>
+              <option value="security">Security</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="code">Code to review <span>Paste a function, file, or focused snippet</span></label>
+          <div class="editor">
+            <div class="editor-toolbar">
+              <span id="editorLanguage">PYTHON</span>
+              <div class="toolbar-actions">
+                <button class="text-button" id="sampleBtn" type="button">Use sample</button>
+                <button class="text-button" id="pasteBtn" type="button">Paste from clipboard</button>
+                <button class="text-button" id="clearBtn" type="button">Clear</button>
+              </div>
+            </div>
+            <textarea class="code-input" id="code" spellcheck="false" placeholder="Paste your code here…" aria-label="Code to review" maxlength="50000"></textarea>
+            <div class="editor-footer">
+              <span>⌘ + Enter to review</span>
+              <span class="input-stats">
+                <span id="charCount">0 / 50,000</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <p id="languageNote" class="hidden" style="color: var(--on-surface-variant); font-size: 13px; margin-top: 8px;">Only pattern-based checks are available for this language.</p>
+        <details class="dependencies">
+          <summary class="dependency-summary">Add requirements.txt (optional)</summary>
+          <textarea class="requirements" id="requirements" spellcheck="false" placeholder="flask==3.0.0" maxlength="10000"></textarea>
+        </details>
+        <div class="form-footer">
+          <span class="privacy-note">Your code is analyzed and discarded. We keep only the findings.</span>
+          <button id="scanBtn" class="primary-button" disabled>Review my code</button>
+        </div>
+        <div id="rescanBanner" class="section-card hidden">
+          <p style="margin: 0; color: var(--on-surface-variant); font-size: 14px;">Comparing with your review from <span id="rescanDate"></span></p>
+        </div>
+        <div id="error" class="form-error hidden" role="alert"></div>
+        <div id="loading" class="loading hidden"><span class="loader"></span> Reviewing your code…</div>
       </div>
-      <aside class="review-aside"><h2 class="aside-heading">What you’ll get</h2><ul class="checklist"><li><span class="check-icon">✓</span><div><strong>Issues, prioritized</strong><p>See the things that deserve attention first.</p></div></li><li><span class="check-icon">✓</span><div><strong>Plain-language fixes</strong><p>Understand what to change and why it matters.</p></div></li><li><span class="check-icon">✓</span><div><strong>Progress over time</strong><p>Return to patterns that show up in your work.</p></div></li></ul><p class="aside-note"><b>Tip:</b> Smaller, focused snippets often produce the clearest feedback.</p></aside>
+      <aside class="review-aside">
+        <h2 class="aside-heading">What you'll get</h2>
+        <ul class="checklist">
+          <li>
+            <span class="check-icon">✓</span>
+            <div>
+              <strong>Issues, prioritized</strong>
+              <p>See the things that deserve attention first.</p>
+            </div>
+          </li>
+          <li>
+            <span class="check-icon">✓</span>
+            <div>
+              <strong>Plain-language fixes</strong>
+              <p>Understand what to change and why it matters.</p>
+            </div>
+          </li>
+          <li>
+            <span class="check-icon">✓</span>
+            <div>
+              <strong>Progress over time</strong>
+              <p>Return to patterns that show up in your work.</p>
+            </div>
+          </li>
+        </ul>
+        <p class="aside-note"><b>Tip:</b> Smaller, focused snippets often produce the clearest feedback.</p>
+      </aside>
     </section>
     <footer class="page-footer">Already reviewed code? <a class="text-link" href="history.html">See your patterns</a></footer>
   </main>

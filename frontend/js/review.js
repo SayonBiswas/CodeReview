@@ -1,13 +1,58 @@
 const clientId = localStorage.getItem('clientId');
-const sessionData = JSON.parse(sessionStorage.getItem('currentSession'));
+let sessionData = null;
 
-if (!sessionData) {
-    window.location.href = 'index.html';
+// Check for session in URL parameter first, then sessionStorage
+const urlParams = new URLSearchParams(window.location.search);
+const sessionId = urlParams.get('session');
+
+if (sessionId) {
+    // Load session from API using session ID
+    loadSessionById(sessionId);
+} else {
+    sessionData = JSON.parse(sessionStorage.getItem('currentSession'));
+    if (!sessionData) {
+        window.location.href = 'index.html';
+    } else {
+        initializeReview();
+    }
 }
 
 let itemIds = {};
+let activeFilters = {
+    severity: [],
+    status: 'all',
+    search: ''
+};
+
+async function loadSessionById(sessionId) {
+    try {
+        const response = await fetch(`/session/${sessionId}`, {
+            headers: {
+                'X-Client-ID': clientId
+            }
+        });
+
+        if (response.ok) {
+            sessionData = await response.json();
+            sessionStorage.setItem('currentSession', JSON.stringify(sessionData));
+            initializeReview();
+        } else {
+            showError('This review doesn\'t exist or belongs to another browser.');
+        }
+    } catch (error) {
+        showError('Failed to load review. Please try again.');
+    }
+}
+
+function showError(message) {
+    const findingsList = document.getElementById('findingsList');
+    findingsList.textContent = message;
+    findingsList.className = 'empty-state';
+}
 
 async function loadSessionDetails() {
+    if (!sessionData) return;
+
     try {
         const response = await fetch(`/session/${sessionData.session_id}`, {
             headers: {
@@ -26,11 +71,137 @@ async function loadSessionDetails() {
     }
 }
 
+function createSeverityBadge(severity) {
+    const badge = document.createElement('span');
+    badge.className = `severity-badge severity-badge--${severity.toLowerCase()}`;
+    badge.textContent = severity;
+    return badge;
+}
+
+function createFindingCard(finding, index) {
+    const card = document.createElement('div');
+    card.className = 'finding-card';
+    card.dataset.index = index;
+
+    // Header
+    const header = document.createElement('div');
+    header.style.display = 'flex';
+    header.style.justifyContent = 'space-between';
+    header.style.alignItems = 'flex-start';
+    header.style.marginBottom = '8px';
+
+    const severityBadge = createSeverityBadge(finding.severity);
+    header.appendChild(severityBadge);
+
+    const lineSpan = document.createElement('span');
+    lineSpan.style.color = 'var(--on-surface-variant)';
+    lineSpan.style.fontSize = '13px';
+    lineSpan.textContent = `Line ${finding.line_no || 'N/A'}`;
+    header.appendChild(lineSpan);
+
+    card.appendChild(header);
+
+    // Title
+    const title = document.createElement('h3');
+    title.textContent = finding.title;
+    card.appendChild(title);
+
+    // Description
+    const desc = document.createElement('p');
+    desc.style.color = 'var(--on-surface-variant)';
+    desc.style.fontSize = '14px';
+    desc.style.marginBottom = '8px';
+    desc.textContent = finding.description;
+    card.appendChild(desc);
+
+    // Fix
+    const fixLabel = document.createElement('p');
+    fixLabel.style.color = 'var(--on-surface-variant)';
+    fixLabel.style.fontSize = '14px';
+    fixLabel.style.marginBottom = '8px';
+    const fixStrong = document.createElement('strong');
+    fixStrong.textContent = 'Fix: ';
+    fixLabel.appendChild(fixStrong);
+    fixLabel.appendChild(document.createTextNode(finding.fix));
+    card.appendChild(fixLabel);
+
+    // AI Explanation
+    if (finding.ai_explanation) {
+        const aiBox = document.createElement('div');
+        aiBox.className = 'ai-explanation';
+        const aiTitle = document.createElement('strong');
+        aiTitle.textContent = 'AI Explanation:';
+        aiBox.appendChild(aiTitle);
+        const aiText = document.createElement('p');
+        aiText.style.margin = '8px 0 0 0';
+        aiText.textContent = finding.ai_explanation;
+        aiBox.appendChild(aiText);
+        card.appendChild(aiBox);
+    }
+
+    // Fix Code
+    if (finding.fix_code) {
+        const fixBox = document.createElement('div');
+        fixBox.className = 'fix-code';
+        const fixTitle = document.createElement('strong');
+        fixTitle.textContent = 'Code Fix:';
+        fixBox.appendChild(fixTitle);
+        const pre = document.createElement('pre');
+        pre.style.color = 'var(--on-code)';
+        pre.style.fontSize = '13px';
+        pre.style.lineHeight = '1.65';
+        pre.style.overflowX = 'auto';
+        pre.style.margin = '0';
+        const code = document.createElement('code');
+        code.textContent = finding.fix_code;
+        pre.appendChild(code);
+        fixBox.appendChild(pre);
+        card.appendChild(fixBox);
+    }
+
+    // Status select
+    const statusDiv = document.createElement('div');
+    statusDiv.style.marginTop = '12px';
+    const statusSelect = document.createElement('select');
+    statusSelect.className = 'status-select';
+    statusSelect.setAttribute('aria-label', `Status for ${finding.title}`);
+
+    const statuses = [
+        { value: 'open', label: 'Open' },
+        { value: 'acknowledged', label: 'Acknowledged' },
+        { value: 'in_progress', label: 'In Progress' },
+        { value: 'resolved', label: 'Resolved' },
+        { value: 'ignored', label: 'Ignored' }
+    ];
+
+    statuses.forEach(status => {
+        const option = document.createElement('option');
+        option.value = status.value;
+        option.textContent = status.label;
+        if (finding.status === status.value) {
+            option.selected = true;
+        }
+        statusSelect.appendChild(option);
+    });
+
+    statusSelect.addEventListener('change', () => updateStatus(index, statusSelect.value));
+    statusDiv.appendChild(statusSelect);
+    card.appendChild(statusDiv);
+
+    return card;
+}
+
 function renderReview() {
+    if (!sessionData) return;
+
     document.getElementById('score').textContent = sessionData.overall_score;
     document.getElementById('grade').textContent = sessionData.grade;
     document.getElementById('totalFindings').textContent = sessionData.findings.length;
     document.getElementById('aiStatus').textContent = sessionData.ai_status;
+
+    // Update progress
+    const resolvedCount = sessionData.findings.filter(f => f.status === 'resolved').length;
+    document.getElementById('progressText').textContent = `${resolvedCount} of ${sessionData.findings.length} resolved`;
 
     if (sessionData.comparison) {
         document.getElementById('comparison').classList.remove('hidden');
@@ -39,46 +210,55 @@ function renderReview() {
         document.getElementById('newCount').textContent = sessionData.comparison.new.length;
     }
 
-    const findingsList = document.getElementById('findingsList');
-    const severityColors = {
-        'Critical': 'bg-red-600',
-        'High': 'bg-orange-600',
-        'Medium': 'bg-yellow-600',
-        'Low': 'bg-green-600'
-    };
+    renderFilteredFindings();
+}
 
-    findingsList.innerHTML = sessionData.findings.map((finding, index) => `
-        <div class="mb-4 bg-gray-700 rounded p-4 finding-card" data-index="${index}">
-            <div class="flex justify-between items-start mb-2">
-                <span class="px-2 py-1 rounded text-xs font-bold ${severityColors[finding.severity] || 'bg-gray-600'}">${finding.severity}</span>
-                <span class="text-gray-400 text-sm">Line ${finding.line_no || 'N/A'}</span>
-            </div>
-            <h3 class="font-bold text-lg mb-1">${finding.title}</h3>
-            <p class="text-gray-300 text-sm mb-2">${finding.description}</p>
-            <p class="text-gray-400 text-sm mb-2"><strong>Fix:</strong> ${finding.fix}</p>
-            ${finding.ai_explanation ? `
-                <div class="bg-gray-800 rounded p-3 mt-2">
-                    <p class="text-blue-400 text-sm font-bold mb-1">AI Explanation:</p>
-                    <p class="text-gray-300 text-sm">${finding.ai_explanation}</p>
-                </div>
-            ` : ''}
-            ${finding.fix_code ? `
-                <div class="bg-gray-800 rounded p-3 mt-2">
-                    <p class="text-green-400 text-sm font-bold mb-1">Code Fix:</p>
-                    <pre class="text-gray-300 text-sm overflow-x-auto"><code>${finding.fix_code}</code></pre>
-                </div>
-            ` : ''}
-            <div class="mt-3">
-                <select class="status-select bg-gray-600 text-white rounded px-3 py-1 text-sm" onchange="updateStatus(${index}, this.value)">
-                    <option value="open" ${finding.status === 'open' ? 'selected' : ''}>Open</option>
-                    <option value="acknowledged" ${finding.status === 'acknowledged' ? 'selected' : ''}>Acknowledged</option>
-                    <option value="in_progress" ${finding.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
-                    <option value="resolved" ${finding.status === 'resolved' ? 'selected' : ''}>Resolved</option>
-                    <option value="ignored" ${finding.status === 'ignored' ? 'selected' : ''}>Ignored</option>
-                </select>
-            </div>
-        </div>
-    `).join('');
+function filterFindings(findings) {
+    return findings.filter(finding => {
+        // Severity filter
+        if (activeFilters.severity.length > 0 && !activeFilters.severity.includes(finding.severity)) {
+            return false;
+        }
+
+        // Status filter
+        if (activeFilters.status !== 'all' && finding.status !== activeFilters.status) {
+            return false;
+        }
+
+        // Search filter
+        if (activeFilters.search) {
+            const searchLower = activeFilters.search.toLowerCase();
+            const titleMatch = finding.title.toLowerCase().includes(searchLower);
+            const descMatch = finding.description.toLowerCase().includes(searchLower);
+            const categoryMatch = finding.category.toLowerCase().includes(searchLower);
+            if (!titleMatch && !descMatch && !categoryMatch) {
+                return false;
+            }
+        }
+
+        return true;
+    });
+}
+
+function renderFilteredFindings() {
+    const findingsList = document.getElementById('findingsList');
+    findingsList.innerHTML = '';
+
+    const filteredFindings = filterFindings(sessionData.findings);
+
+    if (filteredFindings.length === 0) {
+        findingsList.textContent = 'No findings match your filters.';
+        findingsList.className = 'empty-state';
+        return;
+    }
+
+    findingsList.className = '';
+
+    filteredFindings.forEach((finding, index) => {
+        const originalIndex = sessionData.findings.indexOf(finding);
+        const card = createFindingCard(finding, originalIndex);
+        findingsList.appendChild(card);
+    });
 }
 
 async function updateStatus(index, status) {
@@ -105,6 +285,13 @@ async function updateStatus(index, status) {
             alert('Failed to update status');
         } else {
             finding.status = status;
+            // Update progress
+            const resolvedCount = sessionData.findings.filter(f => f.status === 'resolved').length;
+            document.getElementById('progressText').textContent = `${resolvedCount} of ${sessionData.findings.length} resolved`;
+            // Re-render if status filter is active
+            if (activeFilters.status !== 'all') {
+                renderFilteredFindings();
+            }
         }
     } catch (error) {
         alert('Error updating status');
@@ -112,6 +299,8 @@ async function updateStatus(index, status) {
 }
 
 document.getElementById('downloadPdf').addEventListener('click', async () => {
+    if (!sessionData) return;
+
     try {
         const response = await fetch(`/report/${sessionData.session_id}/pdf`, {
             headers: {
@@ -138,8 +327,56 @@ document.getElementById('downloadPdf').addEventListener('click', async () => {
 });
 
 document.getElementById('rescanBtn').addEventListener('click', () => {
+    if (!sessionData) return;
     sessionStorage.setItem('parentSessionId', sessionData.session_id);
     window.location.href = 'index.html';
 });
 
-loadSessionDetails().then(renderReview);
+function initializeReview() {
+    loadSessionDetails().then(() => {
+        renderReview();
+        setupFilters();
+    });
+}
+
+function setupFilters() {
+    // Severity filter buttons
+    const severityButtons = document.querySelectorAll('[data-filter-severity]');
+    severityButtons.forEach(button => {
+        // Start with all buttons at 50% opacity (unselected)
+        button.style.opacity = '0.5';
+
+        button.addEventListener('click', () => {
+            const severity = button.dataset.filterSeverity;
+            const index = activeFilters.severity.indexOf(severity);
+
+            if (index > -1) {
+                activeFilters.severity.splice(index, 1);
+                button.style.opacity = '0.5';
+            } else {
+                activeFilters.severity.push(severity);
+                button.style.opacity = '1';
+            }
+
+            renderFilteredFindings();
+        });
+    });
+
+    // Status filter
+    const statusFilter = document.getElementById('statusFilter');
+    if (statusFilter) {
+        statusFilter.addEventListener('change', (e) => {
+            activeFilters.status = e.target.value;
+            renderFilteredFindings();
+        });
+    }
+
+    // Search filter
+    const searchFilter = document.getElementById('searchFilter');
+    if (searchFilter) {
+        searchFilter.addEventListener('input', (e) => {
+            activeFilters.search = e.target.value;
+            renderFilteredFindings();
+        });
+    }
+}
