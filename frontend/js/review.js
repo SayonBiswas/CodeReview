@@ -1,5 +1,10 @@
 const clientId = localStorage.getItem('clientId');
 let sessionData = null;
+let activeFilters = {
+    severity: [],
+    status: 'all',
+    search: ''
+};
 
 // Check for session in URL parameter first, then sessionStorage
 const urlParams = new URLSearchParams(window.location.search);
@@ -17,13 +22,6 @@ if (sessionId) {
     }
 }
 
-let itemIds = {};
-let activeFilters = {
-    severity: [],
-    status: 'all',
-    search: ''
-};
-
 async function loadSessionById(sessionId) {
     try {
         const response = await fetch(`/session/${sessionId}`, {
@@ -34,6 +32,7 @@ async function loadSessionById(sessionId) {
 
         if (response.ok) {
             sessionData = await response.json();
+            sessionData.session_id = sessionData.id;
             sessionStorage.setItem('currentSession', JSON.stringify(sessionData));
             initializeReview();
         } else {
@@ -48,27 +47,6 @@ function showError(message) {
     const findingsList = document.getElementById('findingsList');
     findingsList.textContent = message;
     findingsList.className = 'empty-state';
-}
-
-async function loadSessionDetails() {
-    if (!sessionData) return;
-
-    try {
-        const response = await fetch(`/session/${sessionData.session_id}`, {
-            headers: {
-                'X-Client-ID': clientId
-            }
-        });
-
-        if (response.ok) {
-            const data = await response.json();
-            data.findings.forEach(f => {
-                itemIds[`${f.category}_${f.title}`] = f.id;
-            });
-        }
-    } catch (error) {
-        console.error('Failed to load session details');
-    }
 }
 
 function createSeverityBadge(severity) {
@@ -191,17 +169,21 @@ function createFindingCard(finding, index) {
     return card;
 }
 
+function updateProgress() {
+    const resolvedCount = sessionData.findings.filter(f => f.status === 'resolved').length;
+    document.getElementById('progressText').textContent = `${resolvedCount} of ${sessionData.findings.length} resolved`;
+}
+
 function renderReview() {
     if (!sessionData) return;
 
     document.getElementById('score').textContent = sessionData.overall_score;
     document.getElementById('grade').textContent = sessionData.grade;
     document.getElementById('totalFindings').textContent = sessionData.findings.length;
-    document.getElementById('aiStatus').textContent = sessionData.ai_status;
+    // /session does not return ai_status
+    document.getElementById('aiStatus').textContent = sessionData.ai_status || '—';
 
-    // Update progress
-    const resolvedCount = sessionData.findings.filter(f => f.status === 'resolved').length;
-    document.getElementById('progressText').textContent = `${resolvedCount} of ${sessionData.findings.length} resolved`;
+    updateProgress();
 
     if (sessionData.comparison) {
         document.getElementById('comparison').classList.remove('hidden');
@@ -254,17 +236,15 @@ function renderFilteredFindings() {
 
     findingsList.className = '';
 
-    filteredFindings.forEach((finding, index) => {
+    filteredFindings.forEach(finding => {
         const originalIndex = sessionData.findings.indexOf(finding);
-        const card = createFindingCard(finding, originalIndex);
-        findingsList.appendChild(card);
+        findingsList.appendChild(createFindingCard(finding, originalIndex));
     });
 }
 
 async function updateStatus(index, status) {
     const finding = sessionData.findings[index];
-    const key = `${finding.category}_${finding.title}`;
-    const itemId = itemIds[key];
+    const itemId = finding.id;
 
     if (!itemId) {
         alert('Unable to update status - item ID not found');
@@ -285,9 +265,8 @@ async function updateStatus(index, status) {
             alert('Failed to update status');
         } else {
             finding.status = status;
-            // Update progress
-            const resolvedCount = sessionData.findings.filter(f => f.status === 'resolved').length;
-            document.getElementById('progressText').textContent = `${resolvedCount} of ${sessionData.findings.length} resolved`;
+            sessionStorage.setItem('currentSession', JSON.stringify(sessionData));
+            updateProgress();
             // Re-render if status filter is active
             if (activeFilters.status !== 'all') {
                 renderFilteredFindings();
@@ -333,10 +312,8 @@ document.getElementById('rescanBtn').addEventListener('click', () => {
 });
 
 function initializeReview() {
-    loadSessionDetails().then(() => {
-        renderReview();
-        setupFilters();
-    });
+    renderReview();
+    setupFilters();
 }
 
 function setupFilters() {

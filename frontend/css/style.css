@@ -1082,3 +1082,33 @@ a { color: inherit; text-decoration: none; }
     transition-duration: 0.01ms !important;
   }
 }
+/* Review page: narrow sidebar, wide findings */
+.app-shell:has(#findingsList) { width: min(1180px, calc(100% - 48px)); }
+
+.review-layout:has(#findingsList) {
+  grid-template-columns: 340px minmax(0, 1fr);
+  align-items: start;
+  overflow: visible;
+}
+
+.review-layout:has(#findingsList) > * { min-width: 0; }
+
+/* Summary as 2 x 2 */
+.review-layout .summary-grid { grid-template-columns: 1fr 1fr; }
+.review-layout .summary-cell { min-height: 0; padding: 16px; }
+.review-layout .summary-cell:nth-child(2n) { border-right: 0; }
+.review-layout .summary-cell:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+
+#searchFilter {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line-dark);
+  border-radius: 7px;
+  color: inherit;
+  background: transparent;
+}
+
+@media (max-width: 860px) {
+  .review-layout:has(#findingsList) { grid-template-columns: 1fr; }
+}
