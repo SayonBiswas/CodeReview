@@ -1,135 +1,67 @@
-# Product Requirements Document (PRD): CodeReview AI
+# Product Requirements Document: CodeReview AI
 
-**Version:** 1.0 | **Course:** Software Engineering Lab, CS3007 (2026-27 Odd Semester) | **Status:** Draft for implementation
+**Version:** 1.1 | **Updated:** 29 Dec 2026 | **Course:** CS3007
 
----
+## 1. Summary
+A web code reviewer for students using AI coding assistants. Paste code, get scored findings and beginner explanations, without Git or CI.
 
-## 1. Product Summary
+## 2. Problem
+Students ship AI-generated code they may not understand. Enterprise tools need repositories and configuration, linter messages are cryptic, and learners do not see which mistakes they repeat.
 
-CodeReview AI is a web-based automated code review tool for students who write code with AI assistants ("vibe coding"). The student pastes raw source code, with no Git repo or CI pipeline, and gets back a structured, teacher-style review: scored findings, plain-English explanations, copy-paste fixes, and a personal history of recurring mistakes.
-
-## 2. Problem Statement
-
-- Students increasingly ship AI-generated code they do not fully understand, so insecure patterns, bugs, and poor practices go unnoticed.
-- Enterprise tools (SonarQube, CodeRabbit) require repositories, CI/CD, and configuration, which is a barrier for lab students and hobbyists.
-- Existing linters output cryptic messages aimed at experienced developers and do not teach.
-- No tool tracks *which mistakes a learner keeps repeating* over time.
-
-## 3. Target Users
-
-| Persona | Description | Key Need |
-|---|---|---|
-| **Primary: CSE lab student** | 2nd-4th year, uses ChatGPT/Claude/Copilot to write code, no Git workflow | Fast, understandable feedback on pasted code |
-| **Secondary: Hobbyist / early builder** | Builds side projects, no CI | Quick security and quality sanity check |
-| **Tertiary: Admin (course instructor)** | Maintains the instance | Tune rules, see aggregate analytics, control rate limits |
-
-## 4. Goals and Non-Goals
-
-### Goals
-1. Return a complete review of pasted code in under 30 seconds (Quick mode under 10 seconds).
-2. Explain every high-priority finding to a beginner in plain English with a concrete fix.
-3. Let users track the lifecycle of each issue (open to resolved) and re-scan fixed code.
-4. Surface recurring mistake patterns per user across sessions (**the differentiator**).
-5. Protect user privacy: do not store submitted source code.
-
-### Non-Goals (Out of Scope for MVP)
-- Git/GitHub integration, PR comments, CI/CD plugins
-- Multi-file or whole-project upload (single paste only)
-- Languages beyond Python, JavaScript, HTML
-- Real-time collaboration, teams, or classroom management
-- Auto-applying fixes to code
-- Mobile app (responsive web only)
-- Paid plans / billing
-
-## 5. Core Features
-
-| # | Feature | Priority | Notes |
-|---|---|---|---|
-| F1 | Code paste interface with language and review-type selection | Must | Quick / Full / Security-only |
-| F2 | Security scanner (Bandit + regex rules) | Must | Secrets, SQLi, eval/exec, hardcoded IPs, non-HTTPS |
-| F3 | Quality analyzer (Pylint + Radon) | Must | Complexity, maintainability, naming, long functions |
-| F4 | Bug detector (AST-based) | Must | Bare except, mutable defaults, `== None`, unclosed files, shadowed builtins |
-| F5 | Best-practice checks | Should | Missing docstrings, leftover `print()`, TODOs |
-| F6 | Dependency CVE checker (Safety + pip-audit) | Should | Only when requirements text is supplied |
-| F7 | Aggregator with scoring and grading | Must | Score = 100 minus weighted severity, grades A/B/C/F |
-| F8 | AI explanations (Claude API) | Must | Top N findings; graceful fallback if unavailable |
-| F9 | Review board with issue status tracking | Must | Per-issue status dropdown |
-| F10 | Re-submit and re-scan with comparison | Should | Shows resolved vs. new issues |
-| F11 | PDF report download | Should | ReportLab, colour-coded by severity |
-| F12 | Personal mistake history | Should | Differentiator; anonymous client ID based |
-| F13 | Admin rule configuration and analytics | Could | Basic, token-protected |
-
-## 6. User Stories
-
-**Submission**
-- As a student, I want to paste my code and pick a language so that I get a review without any setup.
-- As a student, I want to choose Quick, Full, or Security-only so that I can trade depth for speed.
-- As a student, I want to optionally paste `requirements.txt` so that vulnerable dependencies are flagged.
-
-**Review**
-- As a student, I want an overall score and grade so that I immediately know how my code stands.
-- As a student, I want findings grouped by severity so that I fix the worst problems first.
-- As a student, I want each finding explained in plain English with a fix I can copy so that I learn rather than just patch.
-
-**Tracking**
-- As a student, I want to mark an issue acknowledged, in progress, fixed, or ignored so that I can manage my work.
-- As a student, I want to re-submit corrected code and see what got fixed and what is new.
-- As a student, I want to see my most frequent mistakes over time so that I can improve deliberately.
-
-**Export**
-- As a student, I want to download a PDF report so that I can attach it to a lab submission.
-
-**Admin**
-- As an admin, I want to adjust rate limits and enable or disable rules so that I can protect the service and tune strictness.
-- As an admin, I want aggregate analytics (scans/day, top issue categories) so that I can see how students use the tool.
-
-## 7. Success Metrics
-
-| Metric | Target (demo / lab evaluation) |
+## 3. Users
+| User | Need |
 |---|---|
-| Detection accuracy on `sample_bad_code.py` (known seeded issues) | >= 90% of seeded issues detected |
-| Full-scan latency (p95, code <= 300 lines) | <= 30 s including AI explanations |
-| AI explanation success rate | >= 95% of requested explanations returned |
-| Scan pipeline survives AI outage | 100% (raw findings still shown) |
-| Users who open a second session within 7 days (pilot with classmates) | >= 40% |
-| Issues moved to Resolved after re-scan (pilot) | >= 50% of issues viewed |
-| Stored source code in DB | 0 bytes (hash and metadata only) |
+| CSE lab student (primary) | Fast, understandable feedback |
+| Hobbyist | Quick security and quality check |
+| Instructor/admin | Aggregate usage statistics |
 
-## 8. Assumptions
+## 4. Goals
+Review in under 30 s; explain high-priority findings; track and re-scan issues; show recurring mistakes; do not store source code.
 
-- Users have a modern browser and internet access.
-- Python is the deepest-supported language; JavaScript and HTML get regex/rule-based checks only (Bandit, Pylint, and Radon are Python tools).
-- An Anthropic API key is available; the free-tier host can run Bandit/Pylint as subprocesses.
-- Code pasted is a single file of up to 50,000 characters.
-- No user accounts are required for MVP; identity is an anonymous client ID stored in the browser.
+**Non-goals:** Git/CI integration, multi-file projects, auto-fixing, accounts, teams, billing, mobile app.
 
-## 9. Risks and Mitigations
+## 5. Features and status
+| # | Feature | Priority | Status |
+|---|---|---|---|
+| F1 | Paste, language, review type | Must | Done (false 403s) |
+| F2 | Security scanner | Must | Done |
+| F3 | Quality analyzer | Must | Partial: no complexity or maintainability results |
+| F4 | Bug detector | Must | Partial: mostly regex |
+| F5 | Best-practice checks | Should | Done (noisy) |
+| F6 | Dependency CVE check | Should | Not working |
+| F7 | Score and grade | Must | Done |
+| F8 | AI explanations (Gemini) | Must | Not working: model shut down |
+| F9 | Review board and status | Must | Board partial; status broken in UI |
+| F10 | Re-scan comparison | Should | Done, limited by returned findings |
+| F11 | PDF report | Should | Done |
+| F12 | Mistake history | Should | API done; page blocked by CSP |
+| F13 | Admin | Could | Analytics only |
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| Pasted code is executed or exploits analyzers | High | Never execute submitted code; run linters in subprocess with timeout, temp dir, no network |
-| AI API cost or abuse | Medium | Per-scan cap (default 10 explanations), IP rate limits, cache by finding signature |
-| AI hallucinated fixes | Medium | Label fixes as suggestions; keep the rule-based finding as source of truth |
-| Free-tier host sleeps / slow cold start | Low | Show loading state; document in README |
-| Subprocess tools slow on large input | Medium | Timeouts (20 s per tool), 50k-char cap, parallel execution |
-| Non-Python languages have shallow coverage | Medium | State coverage clearly in UI per language |
-| Privacy concerns over pasted code | Medium | Do not persist code; store SHA-256 hash only; explain in UI |
-| "Recurring mistake" feature infeasible via code hash alone | Medium | Track by `client_id` + pattern type, not code hash (see SRS FR-60 series) |
+## 6. User stories
+As a student I want to paste code and pick a language; choose review depth; add `requirements.txt`; see a score and severity-ordered findings; get plain explanations and fixes; track status; re-scan; view repeated mistakes; download a PDF.
+As an admin I want aggregate statistics. Rule configuration is a future story.
 
-## 10. Acceptance Criteria (MVP)
+## 7. Success metrics (targets, not yet measured)
+At least 90% of seeded issues detected; full scan p95 up to 30 s (300 lines or fewer); 95% explanation success; scans survive AI failure; no source code in the database.
 
-1. A user can paste Python code, select Full, and receive a review board with a score, grade, and findings grouped by severity.
-2. At least the top 10 Critical/High findings include an AI explanation and fix, or a clear "AI unavailable" note while the rest of the report still renders.
-3. Status changes persist after page refresh.
-4. Re-submitting modified code shows which prior issues were resolved.
-5. A PDF report downloads and contains cover, summary table, findings, and improvement suggestions.
-6. The mistake history page shows pattern counts across at least two sessions from the same browser.
-7. Empty, oversized, and unsupported-language submissions are rejected with clear messages.
-8. The 6th scan within one minute from one IP returns HTTP 429.
-9. The database contains no raw submitted code.
-10. App is deployed to a public free-tier URL and the local setup works from the README.
+## 8. Acceptance criteria
+1. Python Full review returns score, grade and all findings by severity.
+2. Top Critical/High findings have explanations, or a clear "AI unavailable" note.
+3. Status changes persist after refresh.
+4. Re-scan shows resolved and new issues.
+5. PDF downloads with cover, summary, findings and suggestions.
+6. History shows patterns across two scans.
+7. Invalid input is rejected with clear messages.
+8. Sixth scan in a minute returns 429.
+9. No raw code in the database.
+10. Deployed, and local setup works from the README.
 
-## 11. Open Questions
+Criteria 1, 2, 3 and 6 currently fail. The rest need testing.
 
-- Should JavaScript support include ESLint via Node, or stay regex-only for MVP? (Recommended: regex-only.)
-- Is the Admin role in scope for the lab demo, or only documented? (Recommended: minimal token-protected stats endpoint.)
+## 9. Risks
+| Risk | Mitigation |
+|---|---|
+| Analyzer abuse | Never execute code; 20 s tool timeouts |
+| AI model retirement or cost | Configurable model; per-scan cap; cache |
+| Wrong AI fixes | Present as suggestions |
+| Lost data on free hosting | Hosted Postgres or document it |

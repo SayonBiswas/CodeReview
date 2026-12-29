@@ -1,254 +1,113 @@
 # CodeReview AI
 
-**Automated code review for AI-generated code, built for students.**
+**Code review for AI-generated code, built for students.** Paste code, get a score, a grade, findings by severity and AI explanations (Google Gemini). No Git or CI.
 
-Paste your code, get a teacher-style review: a score, a grade, findings grouped by severity, plain-English explanations from Claude, and copy-paste fixes. No Git repo, no CI pipeline, no sign-up.
-
-> Software Engineering Lab, CS3007 | 2026-27 Odd Semester
-
----
-
-## Why CodeReview AI?
-
-Tools like SonarQube and CodeRabbit need repositories and pipelines. CodeReview AI accepts raw pasted code and explains problems to beginners. It also tracks the mistakes you repeat across sessions and shows them in a personal history, which most review tools don't do.
+> Software Engineering Lab, CS3007 | 2026-27 Odd Semester | Docs updated 29 Dec 2026
 
 ## Features
 
-- **Paste and review** Python, JavaScript, or HTML in Quick, Full, or Security-only mode
-- **Security checks:** hardcoded secrets, SQL injection patterns, `eval`/`exec`, hardcoded IPs, non-HTTPS calls (Bandit + regex)
-- **Quality checks:** complexity, maintainability, long functions, naming, leftover `print()` and TODOs (Pylint + Radon)
-- **Bug detection:** bare `except`, mutable default arguments, `== None`, unclosed files, shadowed builtins (AST)
-- **Dependency audit:** known CVEs from `requirements.txt` (Safety + pip-audit)
-- **AI explanations:** 3-sentence beginner explanation plus a code fix for the top findings (Claude)
-- **Issue tracker:** mark each finding open, acknowledged, in progress, resolved, or ignored
-- **Re-scan:** re-submit fixed code and see what was resolved
-- **PDF report** download
-- **Mistake history:** your most frequent problems over time
-- **Privacy-first:** your code is not stored, only a SHA-256 hash and metadata
+- Paste Python, JavaScript or HTML; choose Quick, Full or Security
+- Security: regex rules for all languages, plus Bandit for Python
+- Python only (Full): Pylint, pattern-based bug checks, best-practice checks
+- Gemini explanations for up to 10 Critical/High findings
+- Score and grade, re-scan comparison, PDF download, mistake history API
+- Submitted code is not saved in the database
 
-> JavaScript and HTML get regex-based checks only. Deep analysis is Python-only.
+See [Known issues](#known-issues) before relying on or demoing these.
 
-## Tech Stack
+## Tech stack
 
-| Layer | Tools |
-|---|---|
-| Backend | Python 3.11+, FastAPI, Uvicorn, SQLAlchemy, Pydantic, SlowAPI |
-| Analysis | Bandit, Pylint, Radon, Pyflakes, `ast`, Safety, pip-audit |
-| AI | Anthropic Python SDK (Claude) |
-| Reports | ReportLab |
-| Frontend | HTML, vanilla JavaScript, Tailwind CSS |
-| Database | SQLite (Postgres-ready via `DATABASE_URL`) |
+Python 3.11+, FastAPI, Uvicorn, SQLAlchemy + SQLite, Pydantic, SlowAPI, Bandit, Pylint, Radon, Safety, pip-audit, google-generativeai, ReportLab, HTML/CSS/vanilla JavaScript.
 
-## Project Structure
+## Structure
 
 ```
-codereview-ai/
-├── backend/
-│   ├── main.py            # FastAPI app and routes
-│   ├── config.py          # Settings from .env
-│   ├── database.py        # SQLAlchemy setup
-│   ├── models.py          # ORM models
-│   ├── schemas.py         # Pydantic models
-│   ├── auth.py            # Client ID, admin token, rate limiter
-│   ├── aggregator.py      # Merge, score, grade
-│   ├── explainer.py       # Claude integration
-│   ├── report.py          # PDF generation
-│   └── reviewers/         # security, quality, practices, bug, dependency
-├── frontend/
-│   ├── index.html         # Paste code
-│   ├── review.html        # Review board
-│   ├── report.html        # Report view
-│   ├── history.html       # My mistakes
-│   ├── css/style.css
-│   └── js/                # app.js, review.js, history.js
-├── tests/
-│   ├── test_security.py
-│   ├── test_quality.py
-│   └── sample_bad_code.py # Known-bad code with seeded issues
-├── .env.example
-├── requirements.txt
-└── README.md
+backend/
+  main.py  config.py  database.py  models.py  schemas.py  auth.py
+  aggregator.py  explainer.py  report.py
+  reviewers/  __init__.py (Finding, Reviewer)  security_  quality_  bug_  practices_  dep_reviewer.py
+frontend/
+  index.html  review.html  history.html  report.html (empty placeholder)
+  css/style.css  js/app.js  js/review.js
+docs/
+  PRD.md  SRS.md  ARCHITECTURE.md  DESIGN.md  DEVELOPMENT.md  FR_EXAMPLES.md
+requirements.txt
 ```
 
-## Getting Started
-
-### Prerequisites
-
-- Python 3.11 or newer
-- An [Gemini API key](https://console.anthropic.com/) (optional: without it the app still works, but AI explanations are disabled)
-- Git
-
-### Installation
+## Setup
 
 ```bash
-git clone <your-repo-url>
-cd codereview-ai
-
+git clone <your-repo-url> && cd <repo>
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
-
 pip install -r requirements.txt
 ```
 
-### Configuration
+Create `.env` in the project root:
 
-Copy the example file and edit it:
-
-```bash
-cp .env.example .env
+```
+GEMINI_API_KEY=your_key_here
+DATABASE_URL=sqlite:///./codereview.db
+ADMIN_TOKEN=
+ALLOWED_ORIGINS=["http://localhost:8000"]
 ```
 
-| Variable | Description | Default |
+| Variable | Purpose | Default |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Claude API key (optional) | none |
-| `DATABASE_URL` | SQLAlchemy database URL | `sqlite:///./codereview.db` |
-| `SECRET_KEY` | Random secret for signing | required |
-| `ADMIN_TOKEN` | Bearer token for admin endpoints | none (admin disabled) |
-| `ALLOWED_ORIGINS` | JSON list of allowed CORS origins | `["http://localhost:8000"]` |
-| `RATE_LIMIT_PER_MINUTE` | Scans per minute per IP | `5` |
-| `MAX_AI_EXPLANATIONS_PER_SCAN` | Findings explained by Claude per scan | `10` |
+| `GEMINI_API_KEY` | AI explanations (optional) | empty |
+| `ADMIN_TOKEN` | Enables `/admin/analytics` | empty (disabled) |
+| `DATABASE_URL` | SQLAlchemy URL | `sqlite:///./codereview.db` |
+| `ALLOWED_ORIGINS` | JSON list for CORS | `["http://localhost:8000"]` |
+| `RATE_LIMIT_PER_MINUTE` | Scans per minute per IP | 5 |
+| `MAX_AI_EXPLANATIONS_PER_SCAN` | Explanation cap | 10 |
+| `SECRET_KEY` | Declared but unused | placeholder |
 
-**Never commit `.env`.** It is listed in `.gitignore`.
+Do not add other keys (such as `ANTHROPIC_API_KEY`) to `.env`: startup fails with "Extra inputs are not permitted".
 
-### Run
+Run from the project root, then open <http://localhost:8000>:
 
 ```bash
 uvicorn backend.main:app --reload
 ```
 
-Open <http://localhost:8000>. Interactive API docs are at <http://localhost:8000/docs>.
+## Review types
 
-## Usage
-
-1. Open the home page and paste your code.
-2. Choose the language and review type (Quick, Full, or Security-only).
-3. For Python, optionally paste your `requirements.txt` to check dependencies.
-4. Click **Review my code**.
-5. On the review board, read each finding, copy the suggested fix, and update the status.
-6. Fix your code and choose **Re-submit fixed code** to compare results.
-7. Download the PDF report or open **My Mistakes** to see your recurring patterns.
-
-### Scoring
-
-| Severity | Points deducted |
+| Type | Runs |
 |---|---|
-| Critical | 10 |
-| High | 7 |
-| Medium | 4 |
-| Low | 1 |
+| Quick | Security (regex + Bandit) |
+| Full | Security, Quality, Bug, Practices; Dependency if requirements given |
+| Security | Security; Dependency if requirements given |
 
-`Score = max(0, 100 - total deductions)`. Grades: **A** 90-100, **B** 70-89, **C** 50-69, **F** below 50.
+## Scoring
 
-### Review types
+Critical 10, High 7, Medium 4, Low 1. `score = max(0, 100 - total)`. A 90+, B 70-89, C 50-69, F below 50.
 
-| Type | What runs |
-|---|---|
-| Quick | Bug and security (regex) checks |
-| Full | All reviewers, plus dependency audit if requirements are given |
-| Security-only | Security and dependency checks |
+## API
 
-## API Overview
+Endpoints marked * need an `X-Client-ID` header containing a UUID.
 
-All student requests send an `X-Client-ID` header (a UUID the browser generates automatically).
-
-| Method | Endpoint | Description |
+| Method | Path | Purpose |
 |---|---|---|
-| POST | `/scan` | Run a review (5/min per IP) |
-| GET | `/session/{id}` | Fetch a stored review |
-| GET | `/sessions` | List your recent reviews |
-| PATCH | `/issue/{id}` | Update an issue's status |
-| GET | `/report/{id}/pdf` | Download PDF (10/hour per IP) |
-| GET | `/history` | Your recurring mistake patterns |
-| GET | `/admin/analytics` | Aggregate stats (admin token) |
+| POST | `/scan` * | Run a review |
+| GET | `/session/{id}` * | Stored review |
+| GET | `/sessions` * | Last 20 reviews |
+| PATCH | `/issue/{id}` * | Set status |
+| GET | `/report/{id}/pdf` * | PDF (10/hour/IP) |
+| GET | `/history` * | Top 10 patterns |
+| GET | `/admin/analytics` | Stats (`Authorization: Bearer <token>`) |
 | GET | `/health` | Health check |
 
-Example:
+## Known issues
 
-```bash
-curl -X POST http://localhost:8000/scan \
-  -H "Content-Type: application/json" \
-  -H "X-Client-ID: 3f2b8c1e-9d4a-4e7b-8a21-6c5d0e1f7a90" \
-  -d '{"code": "def f(x=[]):\n    return eval(x)", "language": "python", "review_type": "full"}'
-```
+1. The private-address check searches the whole code as text. Code containing `10.`, `127.`, `192.168.`, `::1` (including `a[::1]`) or `localhost` is rejected with 403.
+2. When any Critical/High finding exists, only those (max 10) are returned and saved. Lower findings are dropped, though score and counts include them.
+3. Status changes fail in the UI because the API returns no item IDs.
+4. The CSP `default-src 'self'` blocks the inline script in `history.html`, the inline `onchange` handlers on the review page, and Swagger UI at `/docs`.
+5. The configured model, `gemini-1.5-flash`, has been shut down by Google, so explanations come back empty while `ai_status` still says `ok`.
+6. Dependency CVE results are not parsed correctly (Safety uses `eval`; pip-audit keys are wrong).
+7. The Radon complexity check never fires; the maintainability index is not implemented.
+8. The review page inserts text with `innerHTML` (HTML injection risk).
 
-## Testing
+## Limitations
 
-```bash
-pytest                              # all tests
-pytest tests/test_security.py       # one file
-```
-
-`tests/sample_bad_code.py` contains one example of every issue the reviewers should catch and serves as the ground truth for detection tests.
-
-## Security
-
-- Submitted code is **never executed** and **never stored** (only language, review type, length, and a SHA-256 hash)
-- Rate limiting on `/scan` and PDF endpoints, with HTTP 429 responses
-- Security headers and a strict Content-Security-Policy
-- Strict CORS, no credentials
-- ORM-only database access; UUID validation on path parameters
-- Private/internal URLs are blocked
-- User-derived text is rendered with `textContent` to prevent XSS
-- Secrets are read from environment variables only
-
-Before deploying, scan your own code:
-
-```bash
-bandit -r backend/
-pip-audit
-safety check
-```
-
-## Deployment (Render, free tier)
-
-1. Push the repo to GitHub (confirm `.env` is ignored).
-2. On [render.com](https://render.com): **New > Web Service**, connect the repo.
-3. **Build command:** `pip install -r requirements.txt`
-4. **Start command:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
-5. Add the environment variables from the table above in the Render dashboard.
-6. Deploy, then check `/health`.
-
-Railway also works: `railway login`, `railway init`, `railway up`, then `railway variables set ANTHROPIC_API_KEY=...`.
-
-> **Note:** SQLite data on free tiers can be wiped on redeploy. Use a hosted Postgres database via `DATABASE_URL` if you need persistence.
-
-## Known Limitations
-
-- Single-file analysis only (no multi-file projects)
-- Python has full analysis; JavaScript and HTML use regex rules only
-- No user accounts: history is tied to your browser's anonymous client ID, so clearing browser storage resets it
-- AI fixes are suggestions and should be reviewed before use
-- Free-tier hosting may be slow on the first request after idle time
-
-## Roadmap
-
-- ESLint integration for JavaScript
-- Multi-file and ZIP upload
-- Optional accounts and login
-- Classroom view for instructors
-- Background job queue for long scans
-
-## Documentation
-
-Detailed design documents are in the `docs/` folder:
-
-- `01_PRD.md` Product Requirements
-- `02_SRS.md` Software Requirements Specification
-- `03_Architecture.md` System Architecture
-- `04_UI_UX.md` UI/UX Design
-- `05_Development_Plan.md` Development Plan
-
-## Contributing
-
-1. Fork the repo and create a branch: `git checkout -b feature/your-feature`
-2. Add tests for your change and make sure `pytest` passes
-3. Run `bandit -r backend/` and fix any High findings
-4. Open a pull request describing the change
-
-## License
-
-Add your license here (for example, MIT) before making the repository public.
-
-## Acknowledgements
-
-Built with [FastAPI](https://fastapi.tiangolo.com/), [Bandit](https://bandit.readthedocs.io/), [Pylint](https://pylint.readthedocs.io/), [Radon](https://radon.readthedocs.io/), [ReportLab](https://www.reportlab.com/), and [Claude](https://www.anthropic.com/) by Anthropic.
+Single snippet only; JavaScript/HTML get security regex checks only; free hosting may wipe SQLite on redeploy.
