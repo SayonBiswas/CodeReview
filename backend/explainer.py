@@ -72,3 +72,41 @@ Respond in this exact JSON format:
                 'explanation': '',
                 'fix_code': ''
             }
+
+    def chat_about_finding(self, finding: Finding, language: str, user_message: str, conversation_history: List[Dict[str, str]] = None) -> str:
+        if not self.client:
+            return "AI service is not available. Please check your API configuration."
+
+        try:
+            # Build conversation context
+            context = f"""You are a helpful code review assistant for {language} programmers. A student is asking about a code issue.
+
+Issue Details:
+Category: {finding.category}
+Severity: {finding.severity}
+Title: {finding.title}
+Description: {finding.description}
+Suggested fix: {finding.fix}
+AI Explanation: {finding.ai_explanation}
+"""
+
+            # Add conversation history if provided
+            if conversation_history:
+                context += "\nPrevious conversation:\n"
+                for msg in conversation_history[-5:]:  # Keep last 5 messages for context
+                    role = msg.get('role', 'user')
+                    content = msg.get('content', '')
+                    context += f"{role}: {content}\n"
+
+            context += f"\nCurrent question: {user_message}"
+
+            response = self.client.generate_content(
+                context,
+                generation_config=genai.types.GenerationConfig(
+                    max_output_tokens=800,
+                )
+            )
+
+            return response.text
+        except Exception as e:
+            return f"Sorry, I encountered an error: {str(e)}"

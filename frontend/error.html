@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FAF7F2">
+    <title>Error — CodeReview AI</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="index.html" aria-label="CodeReview AI home">
+                <span class="brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/>
+                    </svg>
+                </span>
+                <span>CodeReview AI</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="app-shell">
+        <div class="error-page">
+            <div class="error-illustration">
+                <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="100" cy="100" r="80" stroke="var(--outline-variant)"/>
+                    <path d="M70 70 L130 130 M130 70 L70 130" stroke="var(--primary)" stroke-width="4"/>
+                </svg>
+            </div>
+            <h1 id="errorTitle">Something went wrong</h1>
+            <p id="errorMessage">We encountered an unexpected error. Please try again.</p>
+            <div class="error-actions">
+                <a href="index.html" class="primary-button">Go to homepage</a>
+                <button onclick="history.back()" class="secondary-button">Go back</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const statusCode = urlParams.get('status') || '500';
+        const message = urlParams.get('message');
+
+        const titles = {
+            '404': 'Page not found',
+            '500': 'Server error',
+            '403': 'Access denied',
+            '401': 'Unauthorized'
+        };
+
+        const messages = {
+            '404': 'The page you\'re looking for doesn\'t exist or has been moved.',
+            '500': 'We encountered an unexpected error. Please try again later.',
+            '403': 'You don\'t have permission to access this page.',
+            '401': 'You need to log in to access this page.'
+        };
+
+        document.getElementById('errorTitle').textContent = titles[statusCode] || 'Something went wrong';
+        document.getElementById('errorMessage').textContent = message || messages[statusCode] || 'An error occurred.';
+    </script>
+</body>
+</html>

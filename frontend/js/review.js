@@ -5,6 +5,9 @@ let activeFilters = {
     status: 'all',
     search: ''
 };
+let currentFinding = null;
+let conversationHistory = [];
+let messagesRemaining = 5;
 
 // Check for session in URL parameter first, then sessionStorage
 const urlParams = new URLSearchParams(window.location.search);
@@ -165,6 +168,18 @@ function createFindingCard(finding, index) {
     statusSelect.addEventListener('change', () => updateStatus(index, statusSelect.value));
     statusDiv.appendChild(statusSelect);
     card.appendChild(statusDiv);
+
+    // Ask AI button
+    const askAiBtn = document.createElement('button');
+    askAiBtn.className = 'ask-ai-button';
+    askAiBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        Ask AI
+    `;
+    askAiBtn.addEventListener('click', () => openChat(finding, index));
+    card.appendChild(askAiBtn);
 
     return card;
 }
@@ -356,4 +371,193 @@ function setupFilters() {
             renderFilteredFindings();
         });
     }
+
+    // Chat panel event listeners
+    document.getElementById('closeChatBtn').addEventListener('click', closeChat);
+    document.getElementById('sendChatBtn').addEventListener('click', sendMessage);
+    document.getElementById('chatInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+
+    // Quick question buttons
+    document.querySelectorAll('.quick-question-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const question = btn.dataset.question;
+            document.getElementById('chatInput').value = question;
+            sendMessage();
+        });
+    });
+}
+
+function openChat(finding, index) {
+    currentFinding = finding;
+    currentFinding.index = index;
+    conversationHistory = [];
+
+    document.getElementById('chatFindingTitle').textContent = finding.title;
+    document.getElementById('chatPanel').classList.remove('hidden');
+
+    // Reset chat messages
+    const chatMessages = document.getElementById('chatMessages');
+    chatMessages.innerHTML = `
+        <div class="chat-message chat-message--ai">
+            <div class="chat-message-content">
+                <p>Hi! I'm here to help you understand this finding. Ask me anything about the issue, or try one of these quick questions:</p>
+            </div>
+        </div>
+        <div id="quickQuestions" class="quick-questions">
+            <button class="quick-question-btn" data-question="Why is this a security issue?">Why is this a security issue?</button>
+            <button class="quick-question-btn" data-question="Can you explain the fix in simpler terms?">Explain the fix simply</button>
+            <button class="quick-question-btn" data-question="What happens if I don't fix this?">What if I don't fix it?</button>
+            <button class="quick-question-btn" data-question="Show me an example of the correct code">Show correct code example</button>
+        </div>
+    `;
+
+    // Re-attach quick question listeners
+    document.querySelectorAll('.quick-question-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const question = btn.dataset.question;
+            document.getElementById('chatInput').value = question;
+            sendMessage();
+        });
+    });
+
+    // Reset message counter
+    document.getElementById('messagesRemaining').textContent = messagesRemaining;
+}
+
+function closeChat() {
+    document.getElementById('chatPanel').classList.add('hidden');
+    currentFinding = null;
+    conversationHistory = [];
+}
+
+async function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const message = input.value.trim();
+
+    if (!message || !currentFinding || messagesRemaining <= 0) {
+        return;
+    }
+
+    // Add user message to UI
+    addMessageToUI(message, 'user');
+    conversationHistory.push({ role: 'user', content: message });
+    input.value = '';
+
+    // Disable input while loading
+    input.disabled = true;
+    document.getElementById('sendChatBtn').disabled = true;
+
+    // Add skeleton loader
+    const skeletonId = addSkeletonLoader();
+
+    try {
+        const response = await fetch('/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Client-ID': clientId
+            },
+            body: JSON.stringify({
+                session_id: sessionData.session_id,
+                finding_id: currentFinding.id,
+                message: message,
+                conversation_history: conversationHistory
+            })
+        });
+
+        // Remove skeleton loader
+        removeSkeletonLoader(skeletonId);
+
+        if (response.ok) {
+            const data = await response.json();
+            addMessageToUI(data.response, 'ai');
+            conversationHistory.push({ role: 'assistant', content: data.response });
+            messagesRemaining = data.remaining_messages;
+            document.getElementById('messagesRemaining').textContent = messagesRemaining;
+
+            // Hide quick questions after first message
+            const quickQuestions = document.getElementById('quickQuestions');
+            if (quickQuestions) {
+                quickQuestions.remove();
+            }
+        } else {
+            const error = await response.json();
+            addMessageToUI(`Error: ${error.detail || 'Failed to get response'}`, 'ai');
+        }
+    } catch (error) {
+        removeSkeletonLoader(skeletonId);
+        addMessageToUI('Error: Failed to connect to server', 'ai');
+    } finally {
+        input.disabled = false;
+        document.getElementById('sendChatBtn').disabled = false;
+        input.focus();
+    }
+}
+
+function addSkeletonLoader() {
+    const chatMessages = document.getElementById('chatMessages');
+    const skeletonId = 'skeleton-' + Date.now();
+
+    const skeletonDiv = document.createElement('div');
+    skeletonDiv.id = skeletonId;
+    skeletonDiv.className = 'chat-skeleton';
+
+    const bubbleDiv = document.createElement('div');
+    bubbleDiv.className = 'chat-skeleton-bubble';
+
+    // Add random skeleton lines
+    const lines = [
+        { class: 'long' },
+        { class: 'medium' },
+        { class: 'short' },
+        { class: 'medium' }
+    ];
+
+    lines.forEach(line => {
+        const lineDiv = document.createElement('div');
+        lineDiv.className = `chat-skeleton-line ${line.class}`;
+        bubbleDiv.appendChild(lineDiv);
+    });
+
+    skeletonDiv.appendChild(bubbleDiv);
+    chatMessages.appendChild(skeletonDiv);
+
+    // Scroll to bottom
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    return skeletonId;
+}
+
+function removeSkeletonLoader(skeletonId) {
+    const skeleton = document.getElementById(skeletonId);
+    if (skeleton) {
+        skeleton.remove();
+    }
+}
+
+function addMessageToUI(message, type) {
+    const chatMessages = document.getElementById('chatMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `chat-message chat-message--${type}`;
+
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'chat-message-content';
+
+    // Handle multi-line messages
+    const paragraphs = message.split('\n').filter(p => p.trim());
+    paragraphs.forEach(p => {
+        const pElement = document.createElement('p');
+        pElement.textContent = p;
+        contentDiv.appendChild(pElement);
+    });
+
+    messageDiv.appendChild(contentDiv);
+    chatMessages.appendChild(messageDiv);
+
+    // Scroll to bottom
+    chatMessages.scrollTop = chatMessages.scrollHeight;
 }

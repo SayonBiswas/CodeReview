@@ -89,3 +89,105 @@ class ChatResponse(BaseModel):
     response: str
     remaining_messages: int
     message_limit: int
+
+
+# Authentication schemas
+class UserSignup(BaseModel):
+    email: str = Field(..., description="User email")
+    password: str = Field(..., min_length=8, max_length=100, description="User password")
+    full_name: str = Field(..., min_length=2, max_length=100, description="User full name")
+    security_question_1: str = Field(..., description="First security question")
+    security_answer_1: str = Field(..., min_length=2, description="Answer to first security question")
+    security_question_2: str = Field(..., description="Second security question")
+    security_answer_2: str = Field(..., min_length=2, description="Answer to second security question")
+
+    @field_validator('email')
+    @classmethod
+    def email_format(cls, v: str) -> str:
+        if '@' not in v or '.' not in v.split('@')[-1]:
+            raise ValueError('Invalid email format')
+        return v.lower()
+
+    @field_validator('password')
+    @classmethod
+    def password_strength(cls, v: str) -> str:
+        if not any(c.isupper() for c in v):
+            raise ValueError('Password must contain at least one uppercase letter')
+        if not any(c.islower() for c in v):
+            raise ValueError('Password must contain at least one lowercase letter')
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain at least one digit')
+        return v
+
+
+class UserLogin(BaseModel):
+    email: str = Field(..., description="User email")
+    password: str = Field(..., description="User password")
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(..., description="User email")
+
+
+class ResetPasswordRequest(BaseModel):
+    email: str = Field(..., description="User email")
+    security_answer_1: str = Field(..., description="Answer to first security question")
+    security_answer_2: str = Field(..., description="Answer to second security question")
+    new_password: str = Field(..., min_length=8, max_length=100, description="New password")
+
+    @field_validator('new_password')
+    @classmethod
+    def password_strength(cls, v: str) -> str:
+        if not any(c.isupper() for c in v):
+            raise ValueError('Password must contain at least one uppercase letter')
+        if not any(c.islower() for c in v):
+            raise ValueError('Password must contain at least one lowercase letter')
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain at least one digit')
+        return v
+
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    full_name: str
+    is_admin: bool
+    is_active: bool
+    created_at: datetime
+    last_login: Optional[datetime] = None
+
+
+class UpdateProfileRequest(BaseModel):
+    full_name: Optional[str] = Field(None, min_length=2, max_length=100)
+    security_question_1: Optional[str] = None
+    security_answer_1: Optional[str] = None
+    security_question_2: Optional[str] = None
+    security_answer_2: Optional[str] = None
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., description="Current password")
+    new_password: str = Field(..., min_length=8, max_length=100, description="New password")
+
+    @field_validator('new_password')
+    @classmethod
+    def password_strength(cls, v: str) -> str:
+        if not any(c.isupper() for c in v):
+            raise ValueError('Password must contain at least one uppercase letter')
+        if not any(c.islower() for c in v):
+            raise ValueError('Password must contain at least one lowercase letter')
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain at least one digit')
+        return v
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class SecurityQuestionsResponse(BaseModel):
+    has_security_questions: bool
+    security_question_1: Optional[str] = None
+    security_question_2: Optional[str] = None

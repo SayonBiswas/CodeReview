@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Text, Index
+from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Text, Index, Boolean
 from sqlalchemy.orm import relationship
 from .database import Base
 
@@ -17,6 +17,7 @@ class ScanSession(Base):
     code_length = Column(Integer, nullable=False)
     code_hash = Column(String, index=True, nullable=False)
     client_id = Column(String, index=True, nullable=False)
+    user_id = Column(String, ForeignKey("users.id"), nullable=True, index=True)
     parent_session_id = Column(String, ForeignKey("scan_sessions.id"), nullable=True)
 
     # Relationship (1:N)
@@ -82,3 +83,28 @@ class ChatUsage(Base):
 
     def __repr__(self):
         return f"<ChatUsage(session={self.session_id}, count={self.message_count})>"
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()), index=True)
+    email = Column(String, unique=True, nullable=False, index=True)
+    password_hash = Column(String, nullable=False)
+    full_name = Column(String, nullable=False)
+    is_admin = Column(Boolean, default=False, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    last_login = Column(DateTime, nullable=True)
+
+    # Security questions for password reset
+    security_question_1 = Column(String, nullable=True)
+    security_answer_1 = Column(String, nullable=True)
+    security_question_2 = Column(String, nullable=True)
+    security_answer_2 = Column(String, nullable=True)
+
+    # Relationship with scan sessions
+    sessions = relationship("ScanSession", backref="user", foreign_keys="ScanSession.user_id")
+
+    def __repr__(self):
+        return f"<User(email={self.email}, is_admin={self.is_admin})>"

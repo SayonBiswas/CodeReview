@@ -13,3 +13,5 @@ sqlalchemy==2.0.31
 pydantic==2.8.2
 pydantic-settings==2.3.4
 slowapi==0.1.9
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4

@@ -25,6 +25,7 @@
         </div>
     </header>
     <main class="app-shell">
+    <script src="js/navigation.js"></script>
         <section class="page-heading">
             <span class="eyebrow">Review complete</span>
             <h1>Your code review</h1>
@@ -146,6 +147,52 @@
 
         <footer class="page-footer"><a class="text-link" href="history.html">View your recurring patterns →</a></footer>
     </main>
+
+    <!-- Chat Panel (Slide-out) -->
+    <div id="chatPanel" class="chat-panel hidden">
+        <div class="chat-panel-header">
+            <div>
+                <h3>Ask AI</h3>
+                <p id="chatFindingTitle" style="color: var(--on-surface-variant); font-size: 13px; margin: 0;"></p>
+            </div>
+            <button id="closeChatBtn" class="icon-button" aria-label="Close chat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="chat-panel-content">
+            <div id="chatMessages" class="chat-messages">
+                <div class="chat-message chat-message--ai">
+                    <div class="chat-message-content">
+                        <p>Hi! I'm here to help you understand this finding. Ask me anything about the issue, or try one of these quick questions:</p>
+                    </div>
+                </div>
+                <div id="quickQuestions" class="quick-questions">
+                    <button class="quick-question-btn" data-question="Why is this a security issue?">Why is this a security issue?</button>
+                    <button class="quick-question-btn" data-question="Can you explain the fix in simpler terms?">Explain the fix simply</button>
+                    <button class="quick-question-btn" data-question="What happens if I don't fix this?">What if I don't fix it?</button>
+                    <button class="quick-question-btn" data-question="Show me an example of the correct code">Show correct code example</button>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="message-counter">
+                    <span id="messagesRemaining">5</span>/5 messages today
+                </div>
+                <div class="chat-input-wrapper">
+                    <input type="text" id="chatInput" placeholder="Ask a question about this finding..." />
+                    <button id="sendChatBtn" class="send-button" aria-label="Send message">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="js/review.js"></script>
 </body>
 </html>

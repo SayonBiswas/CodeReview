@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FAF7F2">
+    <title>Admin Panel — CodeReview AI</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="index.html" aria-label="CodeReview AI home">
+                <span class="brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/>
+                    </svg>
+                </span>
+                <span>CodeReview AI</span>
+            </a>
+            <nav class="nav-links" aria-label="Primary navigation">
+                <!-- Navigation will be populated by navigation.js -->
+            </nav>
+        </div>
+    </header>
+
+    <main class="app-shell">
+        <section class="page-heading">
+            <span class="eyebrow">Administration</span>
+            <h1>Admin panel</h1>
+            <p>Manage users and view system analytics.</p>
+        </section>
+
+        <div class="admin-container">
+            <!-- Analytics -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>System analytics</h2>
+                </div>
+
+                <div class="summary-grid" style="grid-template-columns: repeat(3, 1fr);">
+                    <div class="summary-cell">
+                        <span class="summary-label">Total scans today</span>
+                        <strong class="summary-value" id="totalScansToday">--</strong>
+                    </div>
+                    <div class="summary-cell">
+                        <span class="summary-label">Total users</span>
+                        <strong class="summary-value" id="totalUsers">--</strong>
+                    </div>
+                    <div class="summary-cell">
+                        <span class="summary-label">Active sessions</span>
+                        <strong class="summary-value" id="activeSessions">--</strong>
+                    </div>
+                </div>
+
+                <div style="margin-top: 24px;">
+                    <h3 style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">Grade distribution</h3>
+                    <div id="gradeDistribution" class="grade-bars">
+                        <!-- Will be populated by JS -->
+                    </div>
+                </div>
+
+                <div style="margin-top: 24px;">
+                    <h3 style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">Top issue categories</h3>
+                    <div id="topCategories" class="category-list">
+                        <!-- Will be populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Management -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>User management</h2>
+                </div>
+
+                <div class="field" style="margin-bottom: 16px;">
+                    <input type="text" id="userSearch" placeholder="Search users by email..." style="width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 8px; background: var(--surface-lowest); color: var(--on-surface);">
+                </div>
+
+                <div id="usersList">
+                    <div class="empty-state"><span class="loader"></span> Loading users…</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/navigation.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
