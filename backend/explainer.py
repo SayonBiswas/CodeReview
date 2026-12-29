@@ -9,7 +9,7 @@ class Explainer:
         self.client = None
         if settings.GEMINI_API_KEY:
             genai.configure(api_key=settings.GEMINI_API_KEY)
-            self.client = genai.GenerativeModel('gemini-1.5-flash')
+            self.client = genai.GenerativeModel('gemini-3.5-flash-lite')
         self.cache: Dict[str, Dict[str, str]] = {}
 
     def explain_findings(self, findings: List[Finding], language: str) -> List[Finding]:
@@ -50,7 +50,7 @@ Respond in this exact JSON format:
                 prompt,
                 generation_config=genai.types.GenerationConfig(
                     max_output_tokens=500,
-                    temperature=0.7,
+                    response_mime_type="application/json",
                 )
             )
 

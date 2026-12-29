@@ -19,6 +19,7 @@ class ScanRequest(BaseModel):
 
 
 class Finding(BaseModel):
+    id: Optional[str] = None
     rule_id: str
     category: str
     severity: str

@@ -165,7 +165,7 @@ async def scan_code(
     try:
         findings_for_ai = aggregator.select_for_ai(sorted_findings, settings.MAX_AI_EXPLANATIONS_PER_SCAN)
         if findings_for_ai:
-            sorted_findings = explainer.explain_findings(findings_for_ai, scan_req.language)
+            explainer.explain_findings(findings_for_ai, scan_req.language)
     except Exception as e:
         ai_status = "unavailable"
         warnings.append(f"AI explanation failed: {str(e)}")
@@ -217,6 +217,7 @@ async def scan_code(
             rule_id=f.rule_id
         )
         db.add(item)
+        f.id = item.id
 
     # Update mistake patterns - deduplicate within the same scan
     unique_patterns = {}
@@ -314,6 +315,7 @@ async def get_session(
 
     items = db.query(ReviewItem).filter(ReviewItem.session_id == session_id).all()
     findings = [Finding(
+        id=i.id,
         rule_id=i.rule_id or "",
         category=i.category,
         severity=i.severity,
